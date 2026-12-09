@@ -196,3 +196,48 @@ def test_studio_images_and_css_served(client: TestClient):
         r = client.get(f"/images/{name}")
         assert r.status_code == 200, f"Missing image {name}"
         assert len(r.content) > 1000
+
+
+def test_search_246k_and_order_reference_medicine(client: TestClient):
+    # Ensure reference DB exists
+    import build_ref_db
+    build_ref_db.build_reference_db(force=False)
+
+    # Search Glycomet GP 1 (space instead of hyphen in CSV)
+    r_gly = client.get("/api/medicines/search", params={"q": "Glycomet GP 1", "limit": 8})
+    assert r_gly.status_code == 200
+    gly_data = r_gly.json()
+    assert any("Glycomet-GP 1" in item["name"] for item in gly_data["refResults"])
+
+    # Search Telma -> finds both Store Telma 40 and reference variants (Telma H, Telma 20, Telma-AM)
+    r_tel = client.get("/api/medicines/search", params={"q": "Telma", "limit": 10})
+    assert r_tel.status_code == 200
+    tel_data = r_tel.json()
+    assert any("Telma 40" in item["name"] for item in tel_data["storeResults"])
+    assert len(tel_data["refResults"]) >= 3
+
+    # View detail + same-salt substitutes of Glycomet-GP 1
+    gly_item = next(item for item in gly_data["refResults"] if "Glycomet-GP 1" in item["name"])
+    r_det = client.get(f"/api/medicines/detail/{gly_item['id']}")
+    assert r_det.status_code == 200
+    det = r_det.json()
+    assert "Glimepiride" in det["composition"]
+    assert isinstance(det.get("substitutes"), list)
+
+    # Order reference item directly in Cart with 30-day reminder
+    r_ord = client.post(
+        "/api/orders",
+        data={
+            "customer_name": "Karan Singh",
+            "phone": "9415012345",
+            "address": "Sports College Road",
+            "order_type": "cart",
+            "items_json": json.dumps([{"id": gly_item["id"], "qty": 2, "price": 1}]),
+            "course_days": "30",
+        },
+    )
+    assert r_ord.status_code == 200
+    ord_data = r_ord.json()["order"]
+    assert ord_data["items"][0]["name"] == gly_item["name"]
+    assert ord_data["total"] == round(gly_item["price"] * 2, 2)
+    assert ord_data["refill_status"] == "scheduled"

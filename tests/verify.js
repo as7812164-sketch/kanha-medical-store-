@@ -133,11 +133,18 @@ const sandbox = {
       if (!byId[id]) throw new Error(`Unexpected getElementById("${id}")`);
       return byId[id];
     },
+    querySelector: () => makeNode("div"),
     querySelectorAll: (sel) => {
       if (sel === "[data-close-panel]") return closeBtns;
       if (sel === ".bottom-tab") return bottomTabs;
       if (sel === ".modal") {
-        return [byId["rx-modal"], byId["orders-modal"], byId["profile-modal"], byId["success-modal"]];
+        return [
+          byId["rx-modal"],
+          byId["orders-modal"],
+          byId["profile-modal"],
+          byId["med-detail-modal"],
+          byId["success-modal"]
+        ];
       }
       return [];
     },

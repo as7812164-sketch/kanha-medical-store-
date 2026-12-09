@@ -67,10 +67,12 @@
           type="search"
           id="search-input"
           class="header-search-input"
-          placeholder="Search Medicines, Healthcare Products..."
+          placeholder="Search Medicines (e.g. Telma, Glycomet GP 1, Dolo)..."
           aria-label="Search Medicines and Healthcare Products"
+          autocomplete="off"
         >
         <button type="button" id="clear-search-btn" class="clear-search-btn hidden" aria-label="Clear search">&times;</button>
+        <div id="search-dropdown" class="search-dropdown hidden" role="listbox" aria-label="Medicine search results"></div>
       </div>
     </div>
   </header>
@@ -410,6 +412,49 @@
         <textarea class="textarea" id="prof-address" rows="2" placeholder="Default Delivery Address"></textarea>
         <button type="submit" class="btn btn-primary">Save Details</button>
       </form>
+    </div>
+  </div>
+
+  <!-- MEDICINE DETAIL & SAME-SALT SUBSTITUTES MODAL -->
+  <div class="modal" id="med-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-name" aria-hidden="true">
+    <div class="modal-card">
+      <div class="panel-head">
+        <h2>Medicine Details</h2>
+        <button type="button" class="close-btn" data-close-panel aria-label="Close medicine details">&times;</button>
+      </div>
+      <div class="panel-body">
+        <div class="detail-hero">
+          <img id="detail-img" src="images/prod-medicines.jpg" alt="Medicine packshot">
+          <div class="detail-meta">
+            <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.35rem;">
+              <span id="detail-rx-badge" class="badge badge-otc">OTC</span>
+              <span id="detail-off-badge" class="badge" style="background:#dcfce7; color:#15803d;">12% OFF</span>
+            </div>
+            <h3 id="detail-name" style="margin:0 0 0.2rem; font-size:1.05rem;"></h3>
+            <div id="detail-brand" style="font-size:0.8rem; color:#475569;"></div>
+            <div id="detail-pack" style="font-size:0.78rem; color:#64748b; margin-top:0.15rem;"></div>
+          </div>
+        </div>
+
+        <div class="detail-salt-box">
+          <span>Salt Composition</span>
+          <strong id="detail-comp"></strong>
+        </div>
+
+        <div class="detail-price-bar">
+          <div>
+            <span id="detail-price" style="font-size:1.3rem; font-weight:800;">₹0</span>
+            <span id="detail-mrp" class="price-mrp" style="margin-left:0.4rem;"></span>
+            <div id="detail-price-note" style="font-size:0.74rem; color:#475569;">Free Home Delivery within 10 KM</div>
+          </div>
+          <div id="detail-cart-action"></div>
+        </div>
+
+        <div id="detail-subs-wrap" class="hidden">
+          <h4 style="margin:0.2rem 0 0.5rem; font-size:0.88rem; color:#0f172a;">Same Salt Alternatives (Substitutes)</h4>
+          <div id="detail-subs-list" class="sub-list"></div>
+        </div>
+      </div>
     </div>
   </div>
 

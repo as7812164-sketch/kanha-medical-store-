@@ -250,6 +250,202 @@ button {
   place-items: center;
 }
 
+/* Instant Search Dropdown */
+.search-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
+  max-height: 68vh;
+  overflow-y: auto;
+  z-index: 60;
+}
+
+.sd-section-title {
+  background: #f1f7f6;
+  color: var(--teal-deep);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.42rem 0.85rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.sd-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid #eef5f4;
+  cursor: pointer;
+}
+
+.sd-row:hover {
+  background: #f8fcfb;
+}
+
+.sd-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.sd-thumb {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background: #f5f8fa;
+  object-fit: contain;
+  padding: 3px;
+  flex-shrink: 0;
+}
+
+.sd-info {
+  min-width: 0;
+}
+
+.sd-info strong {
+  display: block;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sd-salt {
+  font-size: 0.74rem;
+  color: var(--teal-dark);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sd-meta {
+  font-size: 0.7rem;
+  color: var(--text-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sd-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.28rem;
+  flex-shrink: 0;
+}
+
+.sd-price {
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.sd-off {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #15803d;
+  margin-left: 0.25rem;
+}
+
+.sd-add-btn {
+  border: 1px solid var(--teal);
+  background: var(--teal-light);
+  color: var(--teal-deep);
+  border-radius: 7px;
+  padding: 0.22rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.sd-footer {
+  padding: 0.7rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: #f8fafc;
+  font-size: 0.78rem;
+}
+
+/* Medicine Detail Modal */
+.detail-hero {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+}
+
+.detail-hero img {
+  width: 88px;
+  height: 88px;
+  border-radius: 12px;
+  background: #f5f8fa;
+  object-fit: contain;
+  padding: 6px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.detail-salt-box {
+  background: #f0fdfa;
+  border: 1px solid #ccebe6;
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  font-size: 0.84rem;
+}
+
+.detail-salt-box span {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--teal-dark);
+}
+
+.detail-price-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.sub-list {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.sub-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.52rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  background: #ffffff;
+}
+
+.sub-item:hover {
+  border-color: var(--teal);
+  background: #f0fdfa;
+}
+
 /* =========================================================
    2. HERO PROMO BANNER + DUAL ACTION PILLS
    ========================================================= */

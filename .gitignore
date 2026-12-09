@@ -1,4 +1,6 @@
 data/
+reference/ref_meds.db
+reference/ref_meds.db-*
 .env
 __pycache__/
 *.pyc

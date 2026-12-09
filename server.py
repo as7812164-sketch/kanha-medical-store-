@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import app_config
+import build_ref_db
 import db
 import notify
 
@@ -141,6 +142,7 @@ async def _refill_scheduler_loop() -> None:
 async def lifespan(_app: FastAPI):
     global _REMINDER_TASK
     db.init_db()
+    build_ref_db.build_reference_db(force=False)
     app_config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     _REMINDER_TASK = asyncio.create_task(_refill_scheduler_loop())
     try:
@@ -234,6 +236,44 @@ async def get_store_info() -> dict[str, Any]:
             "gaMeasurementId": app_config.GA_MEASUREMENT_ID,
         },
     }
+
+
+@app.get("/api/medicines/search")
+async def search_medicines(q: str = "", limit: int = 12) -> dict[str, Any]:
+    clean_q = (q or "").strip()
+    capped = max(1, min(30, limit))
+    if not clean_q:
+        return {"storeResults": [], "refResults": [], "total": 0}
+
+    q_low = clean_q.lower()
+    store_meds = db.list_medicines(only_in_stock=True)
+    store_hits = [
+        m for m in store_meds
+        if q_low in m["name"].lower()
+        or q_low in m["composition"].lower()
+        or q_low in m["brand"].lower()
+        or q_low in m["category"].lower()
+    ][:capped]
+
+    store_names = {m["name"].lower() for m in store_hits}
+    ref_hits = [
+        r for r in build_ref_db.search_reference_medicines(clean_q, limit=capped)
+        if r["name"].lower() not in store_names
+    ][:capped]
+
+    return {
+        "storeResults": store_hits,
+        "refResults": ref_hits,
+        "total": len(store_hits) + len(ref_hits),
+    }
+
+
+@app.get("/api/medicines/detail/{med_id}")
+async def medicine_detail(med_id: str) -> dict[str, Any]:
+    detail = db.get_medicine_detail(med_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="Medicine not found")
+    return detail
 
 
 @app.post("/api/track-visit")

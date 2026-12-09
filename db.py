@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import app_config
+import build_ref_db
 
 
 def now_ist() -> datetime:
@@ -165,6 +166,40 @@ def list_medicines(only_in_stock: bool = False, db_path: Path | None = None) -> 
         conn.close()
 
 
+def get_medicine_detail(med_id: str, db_path: Path | None = None) -> dict[str, Any] | None:
+    """Return full details and same-salt alternatives for either Store or 246k Reference medicines."""
+    if med_id.startswith("ref:"):
+        return build_ref_db.get_reference_medicine(med_id, sub_limit=6)
+
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute("SELECT * FROM medicines WHERE id = ?", (med_id,)).fetchone()
+        if not row:
+            return None
+        detail = {
+            "id": row["id"],
+            "name": row["name"],
+            "composition": row["composition"],
+            "brand": row["brand"],
+            "category": row["category"],
+            "pack": row["pack"],
+            "mrp": float(row["mrp"]),
+            "price": float(row["price"]),
+            "rx": bool(row["rx"]),
+            "inStock": bool(row["in_stock"]),
+            "isReference": False,
+            "image": app_config.CATEGORY_IMAGES.get(row["category"], "images/prod-medicines.jpg"),
+            "substitutes": [],
+        }
+        salt_tokens = [t for t in re.split(r"[^a-zA-Z0-9]+", row["composition"]) if len(t) >= 4]
+        if salt_tokens:
+            matches = build_ref_db.search_reference_medicines(salt_tokens[0], limit=6)
+            detail["substitutes"] = [m for m in matches if m["name"].lower() != row["name"].lower()][:5]
+        return detail
+    finally:
+        conn.close()
+
+
 def upsert_customer(
     conn: sqlite3.Connection,
     name: str,
@@ -227,18 +262,24 @@ def create_order_record(
                     med_map[row["id"]] = row
 
             for raw in items:
-                med = med_map.get(str(raw.get("id", "")))
+                med_id = str(raw.get("id", ""))
                 qty = max(0, int(raw.get("qty") or 0))
-                if not med or qty <= 0:
+                if not med_id or qty <= 0:
                     continue
-                line_total = round(float(med["price"]) * qty, 2)
+                med = med_map.get(med_id)
+                if not med and med_id.startswith("ref:"):
+                    med = build_ref_db.get_reference_medicine(med_id, sub_limit=0)
+                if not med:
+                    continue
+                price_val = float(med["price"])
+                line_total = round(price_val * qty, 2)
                 subtotal += line_total
                 verified_items.append(
                     {
                         "id": med["id"],
                         "name": med["name"],
                         "pack": med["pack"],
-                        "price": float(med["price"]),
+                        "price": price_val,
                         "qty": qty,
                         "rx": bool(med["rx"]),
                         "lineTotal": line_total,
