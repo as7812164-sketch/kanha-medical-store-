@@ -157,6 +157,7 @@ def list_medicines(only_in_stock: bool = False, db_path: Path | None = None) -> 
                 "price": float(r["price"]),
                 "rx": bool(r["rx"]),
                 "inStock": bool(r["in_stock"]),
+                "image": app_config.CATEGORY_IMAGES.get(r["category"], "images/prod-medicines.jpg"),
             }
             for r in rows
         ]

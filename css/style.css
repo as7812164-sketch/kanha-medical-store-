@@ -266,36 +266,54 @@ button {
 .promo-banner {
   position: relative;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, var(--banner-top) 0%, var(--banner-bottom) 55%, #376d96 100%);
+  background: linear-gradient(125deg, #173554 0%, #1d4268 60%, #1d4268 100%);
   color: #ffffff;
-  padding: 1.25rem 1.25rem;
+  padding: 1.1rem 1.1rem;
   overflow: hidden;
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-columns: 1.1fr 0.9fr;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
   box-shadow: var(--shadow-md);
-  min-height: 158px;
+  min-height: 164px;
+}
+
+.banner-deal-tag {
+  display: inline-block;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: #fde047;
+  color: #0f172a;
+  padding: 0.16rem 0.55rem;
+  border-radius: 6px;
+  margin-bottom: 0.45rem;
 }
 
 .promo-snowflake {
   position: absolute;
-  top: 0.75rem;
-  right: 0.85rem;
-  opacity: 0.75;
+  top: 0.65rem;
+  right: 0.75rem;
+  opacity: 0.65;
+  z-index: 2;
+}
+
+.promo-copy {
+  position: relative;
+  z-index: 2;
 }
 
 .promo-copy h1 {
   margin: 0 0 0.25rem;
-  font-size: clamp(1.22rem, 2.6vw, 1.85rem);
+  font-size: clamp(1.18rem, 2.5vw, 1.85rem);
   font-weight: 800;
-  line-height: 1.18;
+  line-height: 1.15;
   letter-spacing: -0.02em;
 }
 
 .promo-copy p {
-  margin: 0 0 0.85rem;
-  font-size: 0.86rem;
+  margin: 0 0 0.8rem;
+  font-size: 0.84rem;
   color: #dbeafe;
 }
 
@@ -307,7 +325,7 @@ button {
   padding: 0.48rem 1.1rem;
   font-size: 0.84rem;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   transition: background-color 0.15s ease, transform 0.12s ease;
 }
 
@@ -318,8 +336,16 @@ button {
 .promo-art {
   display: flex;
   justify-content: flex-end;
-  align-items: flex-end;
-  padding-top: 0.6rem;
+  align-items: center;
+}
+
+.banner-photo {
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+  border-radius: 12px;
+  object-fit: cover;
+  display: block;
 }
 
 /* Dual Quick Action Buttons */
@@ -491,6 +517,22 @@ button {
   place-items: center;
 }
 
+.sort-pill {
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--teal-dark);
+  border-radius: 999px;
+  padding: 0.24rem 0.68rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.sort-pill.active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #ffffff;
+}
+
 .med-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -501,25 +543,61 @@ button {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 0.85rem;
+  padding: 0.65rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 0.65rem;
+  gap: 0.55rem;
   box-shadow: var(--shadow-sm);
+  overflow: hidden;
 }
 
-.med-top-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
+.med-photo-box {
+  position: relative;
+  background: #f5f8fa;
+  border-radius: 12px;
+  height: 122px;
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
+  overflow: hidden;
+}
+
+.med-photo-box img {
+  max-height: 104px;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.discount-ribbon {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: #15803d;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 0.16rem 0.46rem;
+  border-radius: 6px;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 6px rgba(21, 128, 61, 0.25);
+}
+
+.med-photo-box .badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.med-info-body {
+  padding: 0 0.15rem;
 }
 
 .badge {
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 800;
-  padding: 0.15rem 0.45rem;
+  padding: 0.14rem 0.42rem;
   border-radius: 6px;
 }
 
@@ -541,52 +619,71 @@ button {
 }
 
 .med-name {
-  margin: 0.25rem 0 0.1rem;
-  font-size: 0.94rem;
+  margin: 0.15rem 0 0.12rem;
+  font-size: 0.9rem;
   font-weight: 800;
   line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .med-comp {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .med-pack {
-  margin: 0.28rem 0 0;
-  font-size: 0.72rem;
+  margin: 0.2rem 0 0;
+  font-size: 0.7rem;
   color: var(--text-light);
 }
 
 .med-bottom {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 0.45rem;
-  padding-top: 0.55rem;
+  padding: 0.45rem 0.15rem 0.1rem;
   border-top: 1px solid #eef5f4;
 }
 
+.price-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
 .price-now {
-  font-size: 1rem;
+  font-size: 1.02rem;
   font-weight: 800;
   color: var(--text);
 }
 
 .price-mrp {
-  display: block;
   font-size: 0.72rem;
   color: var(--text-light);
   text-decoration: line-through;
 }
 
+.price-off {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #15803d;
+}
+
 .btn-add {
+  width: 100%;
   border: 1px solid var(--teal);
   background: var(--teal-light);
   color: var(--teal-deep);
   border-radius: 9px;
-  padding: 0.42rem 0.72rem;
+  padding: 0.46rem 0.72rem;
   font-size: 0.8rem;
   font-weight: 800;
   white-space: nowrap;
@@ -595,6 +692,11 @@ button {
 .btn-add:hover {
   background: var(--teal);
   color: #ffffff;
+}
+
+.med-bottom .qty-stepper {
+  width: 100%;
+  justify-content: space-between;
 }
 
 .qty-stepper {
@@ -611,7 +713,7 @@ button {
   background: transparent;
   color: var(--teal-deep);
   font-weight: 800;
-  padding: 0.34rem 0.55rem;
+  padding: 0.36rem 0.65rem;
   font-size: 0.92rem;
 }
 
@@ -620,9 +722,9 @@ button {
 }
 
 .qty-stepper span {
-  min-width: 22px;
+  min-width: 24px;
   text-align: center;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 800;
 }
 
@@ -635,24 +737,41 @@ button {
   text-align: center;
 }
 
-/* Offers Grid */
+/* Offers Strip (Horizontal Swipe on Mobile, 3-Col Grid on Desktop) */
 .offers-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 84%;
   gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 0.3rem;
+  scrollbar-width: none;
+}
+
+.offers-grid::-webkit-scrollbar {
+  display: none;
 }
 
 .offer-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--teal);
+  scroll-snap-align: start;
   border-radius: var(--radius-md);
-  padding: 0.95rem 1rem;
+  padding: 1rem 1.05rem;
+  color: #ffffff;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
-  gap: 0.85rem;
+  gap: 0.75rem;
   box-shadow: var(--shadow-sm);
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+}
+
+.offer-card.offer-variant-1 {
+  background: linear-gradient(135deg, #1d4268 0%, #2b5d8c 100%);
+}
+
+.offer-card.offer-variant-2 {
+  background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
 }
 
 .offer-badge {
@@ -660,22 +779,34 @@ button {
   font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.04em;
-  background: var(--teal-light);
-  color: var(--teal-deep);
-  padding: 0.16rem 0.5rem;
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  padding: 0.18rem 0.55rem;
   border-radius: 6px;
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.35rem;
 }
 
 .offer-card h3 {
-  margin: 0 0 0.2rem;
-  font-size: 0.96rem;
+  margin: 0 0 0.22rem;
+  font-size: 0.98rem;
+  line-height: 1.25;
 }
 
 .offer-card p {
   margin: 0;
-  font-size: 0.8rem;
-  color: var(--text-muted);
+  font-size: 0.79rem;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.offer-cta-btn {
+  align-self: flex-start;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0f172a;
+  padding: 0.36rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 800;
 }
 
 /* Store Location & Info */
@@ -1109,7 +1240,18 @@ button {
   }
 
   .offers-grid {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow-x: visible;
+  }
+
+  .med-photo-box {
+    height: 148px;
+  }
+
+  .med-photo-box img {
+    max-height: 126px;
   }
 
   .store-info-grid {

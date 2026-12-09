@@ -26,6 +26,7 @@
   const state = {
     selectedCategory: "All",
     searchQuery: "",
+    sortByDiscount: false,
     cart: loadJson(STORAGE_KEYS.cart, []),
     orders: loadJson(STORAGE_KEYS.orders, []),
     profile: loadJson(STORAGE_KEYS.profile, { name: "", phone: "", address: "" }),
@@ -131,6 +132,9 @@
     document.getElementById("banner-title").textContent = cfg.promoBanner.title;
     document.getElementById("banner-subtitle").textContent = cfg.promoBanner.subtitle;
     document.getElementById("banner-cta-btn").textContent = cfg.promoBanner.ctaText;
+    if (cfg.promoBanner.image) {
+      document.getElementById("banner-image").src = cfg.promoBanner.image;
+    }
     document.getElementById("hero-phone-text").textContent = cfg.phoneDisplay;
 
     const cleanWa = String(cfg.whatsappNumber).replace(/[^\d]/g, "");
@@ -225,9 +229,14 @@
     });
   }
 
+  function getDiscountPct(med) {
+    if (!med || !(med.mrp > med.price)) return 0;
+    return Math.round(((med.mrp - med.price) / med.mrp) * 100);
+  }
+
   function getFilteredMedicines() {
     const q = state.searchQuery.trim().toLowerCase();
-    return cfg.medicines.filter((med) => {
+    const list = cfg.medicines.filter((med) => {
       const catOk = state.selectedCategory === "All" || med.category === state.selectedCategory;
       if (!catOk) return false;
       if (!q) return true;
@@ -238,6 +247,10 @@
         med.category.toLowerCase().includes(q)
       );
     });
+    if (state.sortByDiscount) {
+      return [...list].sort((a, b) => getDiscountPct(b) - getDiscountPct(a));
+    }
+    return list;
   }
 
   function getCartQty(medId) {
@@ -297,31 +310,45 @@
 
     list.forEach((med) => {
       const card = el("article", "med-card");
+      const discountPct = getDiscountPct(med);
+      const imgSrc =
+        med.image ||
+        (cfg.categoryImages && cfg.categoryImages[med.category]) ||
+        "images/prod-medicines.jpg";
 
-      const topBlock = el("div");
-      const topRow = el("div", "med-top-row");
-      const rxBadge = el("span", `badge ${med.rx ? "badge-rx" : "badge-otc"}`, med.rx ? "Rx Required" : "OTC");
-      const catTag = el("span", "med-cat-tag", med.category);
-      topRow.append(rxBadge, catTag);
+      const photoBox = el("div", "med-photo-box");
+      const img = document.createElement("img");
+      img.src = imgSrc;
+      img.alt = med.name;
+      img.loading = "lazy";
+      photoBox.appendChild(img);
 
+      if (discountPct > 0) {
+        photoBox.appendChild(el("span", "discount-ribbon", `${discountPct}% OFF`));
+      }
+      const rxBadge = el("span", `badge ${med.rx ? "badge-rx" : "badge-otc"}`, med.rx ? "Rx" : "OTC");
+      photoBox.appendChild(rxBadge);
+
+      const infoBody = el("div", "med-info-body");
       const title = el("h3", "med-name", med.name);
       const comp = el("p", "med-comp", med.composition);
       const pack = el("p", "med-pack", `${med.pack} • ${med.brand}`);
-      topBlock.append(topRow, title, comp, pack);
+      infoBody.append(title, comp, pack);
 
       const bottom = el("div", "med-bottom");
-      const priceWrap = el("div");
-      const priceNow = el("span", "price-now", `₹${med.price}`);
-      priceWrap.appendChild(priceNow);
+      const priceRow = el("div", "price-row");
+      priceRow.appendChild(el("span", "price-now", `₹${med.price}`));
       if (med.mrp > med.price) {
-        const mrp = el("span", "price-mrp", `MRP ₹${med.mrp}`);
-        priceWrap.appendChild(mrp);
+        priceRow.appendChild(el("span", "price-mrp", `₹${med.mrp}`));
+      }
+      if (discountPct > 0) {
+        priceRow.appendChild(el("span", "price-off", `${discountPct}% OFF`));
       }
 
       const qty = getCartQty(med.id);
       let actionControl;
       if (qty === 0) {
-        actionControl = el("button", "btn-add", "+ Add");
+        actionControl = el("button", "btn-add", "+ Add to Cart");
         actionControl.type = "button";
         actionControl.addEventListener("click", () => updateCartQty(med.id, 1));
       } else {
@@ -340,8 +367,8 @@
         actionControl.append(minus, qtySpan, plus);
       }
 
-      bottom.append(priceWrap, actionControl);
-      card.append(topBlock, bottom);
+      bottom.append(priceRow, actionControl);
+      card.append(photoBox, infoBody, bottom);
       grid.appendChild(card);
     });
   }
@@ -350,15 +377,15 @@
     const grid = document.getElementById("offers-grid");
     grid.innerHTML = "";
 
-    cfg.offers.forEach((offer) => {
-      const card = el("div", "offer-card");
-      const left = el("div");
+    cfg.offers.forEach((offer, idx) => {
+      const card = el("div", `offer-card offer-variant-${idx % 3}`);
+      const top = el("div");
       const badge = el("span", "offer-badge", offer.badge);
       const title = el("h3", "", offer.title);
       const desc = el("p", "", offer.desc);
-      left.append(badge, title, desc);
+      top.append(badge, title, desc);
 
-      const btn = el("button", "btn btn-outline", "Explore");
+      const btn = el("button", "offer-cta-btn", "Shop Offer →");
       btn.type = "button";
       btn.addEventListener("click", () => {
         state.selectedCategory = offer.filterCategory || "All";
@@ -367,7 +394,7 @@
         document.getElementById("catalog").scrollIntoView({ behavior: "smooth" });
       });
 
-      card.append(left, btn);
+      card.append(top, btn);
       grid.appendChild(card);
     });
   }
@@ -917,6 +944,14 @@
     };
     document.getElementById("reset-cat-btn").addEventListener("click", resetCat);
     document.getElementById("clear-filter-btn").addEventListener("click", resetCat);
+
+    const sortDiscountBtn = document.getElementById("sort-discount-btn");
+    sortDiscountBtn.addEventListener("click", () => {
+      state.sortByDiscount = !state.sortByDiscount;
+      sortDiscountBtn.classList.toggle("active", state.sortByDiscount);
+      sortDiscountBtn.setAttribute("aria-pressed", String(state.sortByDiscount));
+      renderMedicines();
+    });
 
     document.getElementById("open-cart-btn").addEventListener("click", openCartDrawer);
     document.getElementById("open-profile-btn").addEventListener("click", () => openModal("profile-modal"));

@@ -43,9 +43,22 @@ window.STORE_CONFIG = {
   // 5. Promo Banner (matches Winter Wellness Collection hero card)
   promoBanner: {
     title: "Winter Wellness Collection",
-    subtitle: "Free Home Delivery up to 10 KM • Gorakhpur",
+    subtitle: "Up to 16% OFF • Free Delivery 10 KM",
     ctaText: "Shop Now",
-    targetCategory: "Winter Essentials"
+    targetCategory: "Winter Essentials",
+    image: "images/banner-winter.jpg"
+  },
+
+  categoryImages: {
+    "Medicines": "images/prod-medicines.jpg",
+    "Baby Care": "images/prod-baby.jpg",
+    "Personal Care": "images/prod-personal.jpg",
+    "Winter Essentials": "images/prod-winter.jpg",
+    "Wellness": "images/prod-wellness.jpg",
+    "Ayurveda": "images/prod-ayurveda.jpg",
+    "Senior Care": "images/prod-senior.jpg",
+    "Nutrition": "images/prod-nutrition.jpg",
+    "Devices": "images/prod-devices.jpg"
   },
 
   // 6. Store Offers
@@ -96,7 +109,7 @@ window.STORE_CONFIG = {
       brand: "Micro Labs",
       category: "Medicines",
       pack: "Strip of 15 Tablets",
-      mrp: 34,
+      mrp: 36,
       price: 30,
       rx: false,
       inStock: true

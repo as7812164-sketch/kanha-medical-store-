@@ -163,6 +163,12 @@ assert.strictEqual(byId["category-grid"].children.length, 9);
 assert.strictEqual(byId["medicine-grid"].children.length, cfg.medicines.length);
 assert.strictEqual(byId["hero-phone-text"].textContent, "+91 86877 64310");
 
+// Verify photo, % OFF badge, and offers rendered
+const firstCard = byId["medicine-grid"].children[0];
+assert.strictEqual(firstCard.children[0].children[0].src, "images/prod-medicines.jpg");
+assert.strictEqual(firstCard.children[0].children[1].textContent, "17% OFF");
+assert.strictEqual(byId["offers-grid"].children.length, 3);
+
 // Search & Category filter checks
 byId["search-input"].value = "Paracetamol";
 byId["search-input"].dispatchEvent({ type: "input" });
@@ -170,8 +176,13 @@ assert.strictEqual(byId["medicine-grid"].children.length, 1);
 byId["clear-search-btn"].click();
 assert.strictEqual(byId["medicine-grid"].children.length, cfg.medicines.length);
 
+// Sort by Top % OFF
+byId["sort-discount-btn"].click();
+assert.strictEqual(byId["medicine-grid"].children[0].children[0].children[1].textContent, "18% OFF");
+byId["sort-discount-btn"].click(); // restore default order
+
 // Cart add & FREE 10 KM delivery math
-byId["medicine-grid"].children[0].children[1].children[1].click(); // Dolo 650 x 1
+byId["medicine-grid"].children[0].children[2].children[1].click(); // Dolo 650 x 1
 assert.strictEqual(byId["cart-badge"].textContent, "1");
 assert.strictEqual(byId["sum-subtotal"].textContent, "₹30");
 assert.strictEqual(byId["sum-delivery"].textContent, "FREE");

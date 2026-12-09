@@ -178,3 +178,21 @@ def test_admin_walkin_day28_queue_and_medicine_crud(client: TestClient):
     assert med_resp.status_code == 200
     store_meds = client.get("/api/store-info").json()["medicines"]
     assert any(m["name"] == "Concor 5 Tablet" for m in store_meds)
+
+
+def test_studio_images_and_css_served(client: TestClient):
+    for name in [
+        "banner-winter.jpg",
+        "prod-medicines.jpg",
+        "prod-winter.jpg",
+        "prod-baby.jpg",
+        "prod-personal.jpg",
+        "prod-wellness.jpg",
+        "prod-ayurveda.jpg",
+        "prod-senior.jpg",
+        "prod-nutrition.jpg",
+        "prod-devices.jpg",
+    ]:
+        r = client.get(f"/images/{name}")
+        assert r.status_code == 200, f"Missing image {name}"
+        assert len(r.content) > 1000

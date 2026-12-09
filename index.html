@@ -88,32 +88,14 @@
         </svg>
 
         <div class="promo-copy">
+          <span class="banner-deal-tag">UP TO 16% OFF • 10 KM FREE</span>
           <h1 id="banner-title">Winter Wellness Collection</h1>
-          <p id="banner-subtitle">Essential Care for the Cold Season</p>
+          <p id="banner-subtitle">Up to 16% OFF • Free Delivery 10 KM</p>
           <button type="button" class="btn-banner" id="banner-cta-btn">Shop Now</button>
         </div>
 
         <div class="promo-art" aria-hidden="true">
-          <!-- Crisp Custom Inline SVG Pharmacy Trio -->
-          <svg width="142" height="96" viewBox="0 0 142 96" fill="none">
-            <!-- Jar (Chyawanprash style) -->
-            <rect x="8" y="16" width="52" height="68" rx="10" fill="#B91C1C"/>
-            <rect x="13" y="10" width="42" height="10" rx="4" fill="#FDE047"/>
-            <rect x="13" y="34" width="42" height="36" rx="5" fill="#FEF3C7"/>
-            <circle cx="34" cy="49" r="10" fill="#EA580C"/>
-            <rect x="18" y="61" width="32" height="4" rx="2" fill="#991B1B"/>
-            <!-- Syrup / Lotion Bottle -->
-            <rect x="65" y="24" width="34" height="60" rx="8" fill="#E0F2FE"/>
-            <rect x="73" y="15" width="18" height="11" rx="3" fill="#0F766E"/>
-            <rect x="70" y="42" width="24" height="28" rx="4" fill="#FFFFFF"/>
-            <rect x="74" y="48" width="16" height="5" rx="2" fill="#0F766E"/>
-            <rect x="74" y="57" width="12" height="4" rx="2" fill="#94A3B8"/>
-            <!-- Relief Cream Tube -->
-            <path d="M106 30H134L130 78H110L106 30Z" fill="#FFFFFF"/>
-            <rect x="113" y="78" width="14" height="7" rx="2" fill="#0F766E"/>
-            <rect x="110" y="38" width="20" height="12" rx="3" fill="#DBEAFE"/>
-            <rect x="113" y="55" width="14" height="4" rx="2" fill="#0F766E"/>
-          </svg>
+          <img id="banner-image" src="images/banner-winter.jpg" alt="Winter Wellness Collection" class="banner-photo">
         </div>
       </div>
 
@@ -151,37 +133,27 @@
       </div>
     </section>
 
-    <!-- 3B. QUICK 10-SECOND CALLBACK & FREE 10 KM DELIVERY LEAD CARD -->
-    <section class="section-block" aria-labelledby="callback-heading">
-      <div class="callback-card">
-        <div class="callback-head">
-          <div>
-            <span class="callback-pill">FREE HOME DELIVERY • 10 KM GORAKHPUR</span>
-            <h2 class="section-title" id="callback-heading">Dawai Chahiye? Turant Call Back Payein</h2>
-            <p class="callback-sub">Naam aur number daalein — 10 minute me store se call aayega aur free home delivery hogi.</p>
-          </div>
-        </div>
-
-        <form id="callback-form" class="callback-form">
-          <input type="text" class="input" id="cb-name" placeholder="Aapka Naam *" required>
-          <input type="tel" class="input" id="cb-phone" placeholder="Mobile / WhatsApp Number *" required>
-          <input type="text" class="input" id="cb-address" placeholder="Area / Mohalla (e.g. Sports College Rd)">
-          <button type="submit" class="btn btn-primary" id="cb-submit-btn">Free Call Back Maangein</button>
-          <label class="checkbox-row full-col">
-            <input type="checkbox" id="cb-monthly">
-            <span>Ye 1-mahine (30 days) ki regular dawai hai — 28ve din refill reminder bhejein</span>
-          </label>
-        </form>
+    <!-- 4. SPECIAL OFFERS & DEALS (Moved Right Under Categories for High Visibility) -->
+    <section id="offers" class="section-block" aria-labelledby="offers-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="offers-heading">Today's Offers &amp; Savings</h2>
+        <span class="med-cat-tag">Up to 18% OFF</span>
+      </div>
+      <div class="offers-grid" id="offers-grid">
+        <!-- Populated dynamically -->
       </div>
     </section>
 
-    <!-- 4. MEDICINE & PRODUCT CATALOG -->
+    <!-- 5. MEDICINE & PRODUCT CATALOG -->
     <section id="catalog" class="section-block" aria-labelledby="catalog-heading">
       <div class="section-header">
         <div>
-          <h2 class="section-title" id="catalog-heading">Popular Medicines &amp; Care</h2>
+          <h2 class="section-title" id="catalog-heading">Medicines &amp; Healthcare</h2>
         </div>
-        <span id="catalog-count" class="med-cat-tag"></span>
+        <div style="display:flex; align-items:center; gap:0.5rem;">
+          <button type="button" class="sort-pill" id="sort-discount-btn" aria-pressed="false">Top % OFF</button>
+          <span id="catalog-count" class="med-cat-tag"></span>
+        </div>
       </div>
 
       <div class="filter-bar hidden" id="active-filter-bar">
@@ -196,13 +168,27 @@
       </div>
     </section>
 
-    <!-- 5. OFFERS & DEALS -->
-    <section id="offers" class="section-block" aria-labelledby="offers-heading">
-      <div class="section-header">
-        <h2 class="section-title" id="offers-heading">Store Offers &amp; Savings</h2>
-      </div>
-      <div class="offers-grid" id="offers-grid">
-        <!-- Populated dynamically -->
+    <!-- 5B. QUICK 10-SECOND CALLBACK & FREE 10 KM DELIVERY LEAD CARD -->
+    <section class="section-block" aria-labelledby="callback-heading">
+      <div class="callback-card">
+        <div class="callback-head">
+          <div>
+            <span class="callback-pill">FREE HOME DELIVERY • 10 KM GORAKHPUR</span>
+            <h2 class="section-title" id="callback-heading">Dawai Nahi Mili? Turant Call Back Payein</h2>
+            <p class="callback-sub">Naam aur number daalein — 10 minute me store se call aayega aur free home delivery hogi.</p>
+          </div>
+        </div>
+
+        <form id="callback-form" class="callback-form">
+          <input type="text" class="input" id="cb-name" placeholder="Aapka Naam *" required>
+          <input type="tel" class="input" id="cb-phone" placeholder="Mobile / WhatsApp Number *" required>
+          <input type="text" class="input" id="cb-address" placeholder="Area / Mohalla (e.g. Sports College Rd)">
+          <button type="submit" class="btn btn-primary" id="cb-submit-btn">Free Call Back Maangein</button>
+          <label class="checkbox-row full-col">
+            <input type="checkbox" id="cb-monthly">
+            <span>Ye 1-mahine (30 days) ki regular dawai hai — 28ve din refill reminder bhejein</span>
+          </label>
+        </form>
       </div>
     </section>
 

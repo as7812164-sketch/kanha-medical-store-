@@ -451,6 +451,7 @@ async def admin_view_upload(filename: str, _: None = Depends(require_admin)) -> 
 # Mount static asset folders explicitly (never expose data/ or tests/)
 app.mount("/css", StaticFiles(directory=BASE_DIR / "css"), name="css")
 app.mount("/js", StaticFiles(directory=BASE_DIR / "js"), name="js")
+app.mount("/images", StaticFiles(directory=BASE_DIR / "images"), name="images")
 
 
 if __name__ == "__main__":
