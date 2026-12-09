@@ -178,7 +178,7 @@ assert.strictEqual(byId["hero-carousel-dots"].children.length, 3);
 assert.strictEqual(byId["hero-carousel-dots"].children[0].classList.contains("active"), true);
 byId["hero-carousel-dots"].children[2].click();
 assert.strictEqual(byId["hero-carousel-dots"].children[2].classList.contains("active"), true);
-assert.strictEqual(byId["hero-carousel-track"].scrollLeft, 720);
+assert.strictEqual(byId["hero-carousel-track"].style.transform, "translateX(-200%)");
 
 assert.strictEqual(byId["category-grid"].children.length, 9);
 assert.strictEqual(byId["category-grid"].children[0].children[0].children[0].src, "images/prod-medicines.jpg");

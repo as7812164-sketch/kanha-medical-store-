@@ -137,9 +137,13 @@
     const total = slides.length || 1;
     state.activeSlide = ((idx % total) + total) % total;
 
-    const width = track.clientWidth || 360;
-    if (typeof track.scrollTo === "function") {
-      track.scrollTo({ left: state.activeSlide * width, behavior: smooth ? "smooth" : "auto" });
+    if (!smooth) {
+      track.style.transition = "none";
+      track.style.transform = `translateX(-${state.activeSlide * 100}%)`;
+      void track.offsetWidth;
+      track.style.transition = "";
+    } else {
+      track.style.transform = `translateX(-${state.activeSlide * 100}%)`;
     }
     Array.from(dotsWrap.children).forEach((dot, i) => {
       const isAct = i === state.activeSlide;
@@ -1368,27 +1372,21 @@
 
     const banner = document.getElementById("promo-banner");
     const track = document.getElementById("hero-carousel-track");
-    let scrollSyncTimer = null;
-    track.addEventListener("scroll", () => {
-      clearTimeout(scrollSyncTimer);
-      scrollSyncTimer = setTimeout(() => {
-        const w = track.clientWidth || 360;
-        const nextIdx = Math.round((track.scrollLeft || 0) / w);
-        const slides = (cfg.promoSlides && cfg.promoSlides.length) ? cfg.promoSlides : [cfg.promoBanner];
-        if (nextIdx >= 0 && nextIdx < slides.length && nextIdx !== state.activeSlide) {
-          state.activeSlide = nextIdx;
-          const dotsWrap = document.getElementById("hero-carousel-dots");
-          Array.from(dotsWrap.children).forEach((dot, i) => {
-            dot.classList.toggle("active", i === nextIdx);
-            dot.setAttribute("aria-selected", String(i === nextIdx));
-          });
-        }
-      }, 90);
-    });
+    let touchStartX = 0;
     banner.addEventListener("pointerenter", () => clearInterval(state.carouselTimer));
     banner.addEventListener("pointerleave", () => startCarouselAutoPlay());
-    banner.addEventListener("touchstart", () => clearInterval(state.carouselTimer), { passive: true });
-    banner.addEventListener("touchend", () => startCarouselAutoPlay(), { passive: true });
+    track.addEventListener("touchstart", (e) => {
+      touchStartX = e.touches && e.touches[0] ? e.touches[0].clientX : 0;
+      clearInterval(state.carouselTimer);
+    }, { passive: true });
+    track.addEventListener("touchend", (e) => {
+      const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : touchStartX;
+      const diff = endX - touchStartX;
+      if (Math.abs(diff) > 38) {
+        goToSlide(diff < 0 ? state.activeSlide + 1 : state.activeSlide - 1, true);
+      }
+      startCarouselAutoPlay();
+    }, { passive: true });
 
     const resetCat = () => {
       state.selectedCategory = "All";

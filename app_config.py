@@ -55,7 +55,7 @@ STORE_META = {
         "embedQuery": "Sports College Road, Near Dhruv Value Automobiles, Gorakhpur, Uttar Pradesh",
     },
     "promoBanner": {
-        "badge": "WINTER & BABY SPECIAL • UP TO 20% OFF",
+        "badge": "WINTER & BABY • UP TO 20% OFF",
         "title": "Winter Immunity & Baby Care",
         "subtitle": "Chyawanprash, Pure Honey, Baby Diapers & Himalaya Care",
         "ctaText": "Shop Now",
@@ -65,7 +65,7 @@ STORE_META = {
     "promoSlides": [
         {
             "id": "slide-1",
-            "badge": "WINTER & BABY SPECIAL • UP TO 20% OFF",
+            "badge": "WINTER & BABY • UP TO 20% OFF",
             "title": "Winter Immunity & Baby Care",
             "subtitle": "Chyawanprash, Pure Honey, Baby Diapers & Himalaya Care",
             "ctaText": "Shop Now",
@@ -83,7 +83,7 @@ STORE_META = {
         },
         {
             "id": "slide-3",
-            "badge": "BABY & HIMALAYA WINTER • UP TO 20% OFF",
+            "badge": "BABY & HIMALAYA • UP TO 20% OFF",
             "title": "Baby Diapers & Himalaya Care",
             "subtitle": "Pampers, MamyPoko Pants, Baby Lotion & Himalaya Essentials",
             "ctaText": "Shop Now",
