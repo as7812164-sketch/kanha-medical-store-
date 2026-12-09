@@ -122,17 +122,15 @@ def init_db(db_path: Path | None = None) -> None:
             """
         )
 
-        # Seed initial medicines only when empty
-        count = conn.execute("SELECT COUNT(*) FROM medicines").fetchone()[0]
-        if count == 0:
-            now = iso_now()
-            conn.executemany(
-                """
-                INSERT INTO medicines (id, name, composition, brand, category, pack, mrp, price, rx, in_stock, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
-                """,
-                [(*m, now) for m in app_config.SEED_MEDICINES],
-            )
+        # Seed initial medicines idempotently so newly added items appear even on existing DBs
+        now = iso_now()
+        conn.executemany(
+            """
+            INSERT OR IGNORE INTO medicines (id, name, composition, brand, category, pack, mrp, price, rx, in_stock, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+            """,
+            [(*m, now) for m in app_config.SEED_MEDICINES],
+        )
         conn.commit()
     finally:
         conn.close()
@@ -158,7 +156,10 @@ def list_medicines(only_in_stock: bool = False, db_path: Path | None = None) -> 
                 "price": float(r["price"]),
                 "rx": bool(r["rx"]),
                 "inStock": bool(r["in_stock"]),
-                "image": app_config.CATEGORY_IMAGES.get(r["category"], "images/prod-medicines.jpg"),
+                "image": app_config.MEDICINE_IMAGES.get(
+                    r["id"],
+                    app_config.CATEGORY_IMAGES.get(r["category"], "images/prod-medicines.jpg"),
+                ),
             }
             for r in rows
         ]
@@ -188,7 +189,10 @@ def get_medicine_detail(med_id: str, db_path: Path | None = None) -> dict[str, A
             "rx": bool(row["rx"]),
             "inStock": bool(row["in_stock"]),
             "isReference": False,
-            "image": app_config.CATEGORY_IMAGES.get(row["category"], "images/prod-medicines.jpg"),
+            "image": app_config.MEDICINE_IMAGES.get(
+                row["id"],
+                app_config.CATEGORY_IMAGES.get(row["category"], "images/prod-medicines.jpg"),
+            ),
             "substitutes": [],
         }
         salt_tokens = [t for t in re.split(r"[^a-zA-Z0-9]+", row["composition"]) if len(t) >= 4]

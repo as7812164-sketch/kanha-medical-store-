@@ -44,7 +44,8 @@ def test_store_info_and_health(client: TestClient):
     assert data["store"]["delivery"]["radiusKm"] == 10
     assert data["store"]["delivery"]["fee"] == 0
     assert len(data["categories"]) == 9
-    assert len(data["medicines"]) == 23
+    assert len(data["medicines"]) == 43
+    assert len(data["bestSellerIds"]) == 12
 
 
 def test_callback_lead_with_instagram_utm(client: TestClient):
@@ -192,6 +193,7 @@ def test_studio_images_and_css_served(client: TestClient):
         "prod-senior.jpg",
         "prod-nutrition.jpg",
         "prod-devices.jpg",
+        "prod-bp-machine.jpg",
     ]:
         r = client.get(f"/images/{name}")
         assert r.status_code == 200, f"Missing image {name}"
@@ -215,6 +217,13 @@ def test_search_246k_and_order_reference_medicine(client: TestClient):
     tel_data = r_tel.json()
     assert any("Telma 40" in item["name"] for item in tel_data["storeResults"])
     assert len(tel_data["refResults"]) >= 3
+
+    # Search Pantosec -> finds Store Pantosec-D SR Capsule + reference catalog variants
+    r_pan = client.get("/api/medicines/search", params={"q": "Pantosec", "limit": 8})
+    assert r_pan.status_code == 200
+    pan_data = r_pan.json()
+    assert any("Pantosec-D" in item["name"] for item in pan_data["storeResults"])
+    assert len(pan_data["refResults"]) >= 1
 
     # View detail + same-salt substitutes of Glycomet-GP 1
     gly_item = next(item for item in gly_data["refResults"] if "Glycomet-GP 1" in item["name"])

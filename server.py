@@ -230,6 +230,7 @@ async def get_store_info() -> dict[str, Any]:
         "isOpen": is_open,
         "categories": app_config.CATEGORIES,
         "offers": app_config.OFFERS,
+        "bestSellerIds": app_config.BEST_SELLER_IDS,
         "medicines": db.list_medicines(only_in_stock=True),
         "tracking": {
             "metaPixelId": app_config.META_PIXEL_ID,

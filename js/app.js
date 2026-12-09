@@ -27,6 +27,7 @@
     selectedCategory: "All",
     searchQuery: "",
     sortByDiscount: false,
+    serverSearchHits: [],
     cart: loadJson(STORAGE_KEYS.cart, []),
     orders: loadJson(STORAGE_KEYS.orders, []),
     profile: loadJson(STORAGE_KEYS.profile, { name: "", phone: "", address: "" }),
@@ -190,10 +191,12 @@
           ...data.store,
           categories: data.categories || cfg.categories,
           offers: data.offers || cfg.offers,
+          bestSellerIds: data.bestSellerIds || cfg.bestSellerIds,
           medicines: data.medicines
         };
         hydrateStoreMeta();
         renderCategories();
+        renderBestSellers();
         renderMedicines();
         renderOffers();
         renderCart();
@@ -214,7 +217,15 @@
 
       const iconBox = el("div", "cat-icon-box");
       iconBox.style.backgroundColor = cat.bg;
-      iconBox.innerHTML = getCategorySvg(cat.id, cat.color);
+      if (cat.image) {
+        const img = document.createElement("img");
+        img.src = cat.image;
+        img.alt = cat.label;
+        img.loading = "lazy";
+        iconBox.appendChild(img);
+      } else {
+        iconBox.innerHTML = getCategorySvg(cat.id, cat.color);
+      }
 
       const label = el("span", "cat-label", cat.label);
 
@@ -248,6 +259,15 @@
         med.category.toLowerCase().includes(q)
       );
     });
+    if (q && state.selectedCategory === "All" && state.serverSearchHits.length > 0) {
+      const seen = new Set(list.map((m) => m.name.toLowerCase()));
+      state.serverSearchHits.forEach((hit) => {
+        if (!seen.has(hit.name.toLowerCase())) {
+          seen.add(hit.name.toLowerCase());
+          list.push(hit);
+        }
+      });
+    }
     if (state.sortByDiscount) {
       return [...list].sort((a, b) => getDiscountPct(b) - getDiscountPct(a));
     }
@@ -302,6 +322,86 @@
     syncCartUI();
   }
 
+  function buildProductCard(med) {
+    registerMedicine(med);
+    const card = el("article", "med-card");
+    const discountPct = getDiscountPct(med);
+    const imgSrc =
+      med.image ||
+      (cfg.categoryImages && cfg.categoryImages[med.category]) ||
+      "images/prod-medicines.jpg";
+
+    const photoBox = el("div", "med-photo-box");
+    const img = document.createElement("img");
+    img.src = imgSrc;
+    img.alt = med.name;
+    img.loading = "lazy";
+    photoBox.appendChild(img);
+
+    if (discountPct > 0) {
+      photoBox.appendChild(el("span", "discount-ribbon", `${discountPct}% OFF`));
+    }
+    const rxBadge = el("span", `badge ${med.rx ? "badge-rx" : "badge-otc"}`, med.rx ? "Rx" : "OTC");
+    photoBox.appendChild(rxBadge);
+
+    const infoBody = el("div", "med-info-body");
+    const title = el("h3", "med-name", med.name);
+    const comp = el("p", "med-comp", med.composition);
+    const pack = el("p", "med-pack", `${med.pack} • ${med.brand}`);
+    infoBody.append(title, comp, pack);
+
+    const bottom = el("div", "med-bottom");
+    const priceRow = el("div", "price-row");
+    priceRow.appendChild(el("span", "price-now", `₹${med.price}`));
+    if (med.mrp > med.price) {
+      priceRow.appendChild(el("span", "price-mrp", `₹${med.mrp}`));
+    }
+    if (discountPct > 0) {
+      priceRow.appendChild(el("span", "price-off", `${discountPct}% OFF`));
+    }
+
+    const qty = getCartQty(med.id);
+    let actionControl;
+    if (qty === 0) {
+      actionControl = el("button", "btn-add", "+ Add to Cart");
+      actionControl.type = "button";
+      actionControl.addEventListener("click", () => updateCartQty(med, 1));
+    } else {
+      actionControl = el("div", "qty-stepper");
+      const minus = el("button", "", "−");
+      minus.type = "button";
+      minus.setAttribute("aria-label", `Decrease ${med.name}`);
+      minus.addEventListener("click", () => updateCartQty(med, -1));
+
+      const qtySpan = el("span", "", String(qty));
+      const plus = el("button", "", "+");
+      plus.type = "button";
+      plus.setAttribute("aria-label", `Increase ${med.name}`);
+      plus.addEventListener("click", () => updateCartQty(med, 1));
+
+      actionControl.append(minus, qtySpan, plus);
+    }
+
+    bottom.append(priceRow, actionControl);
+    card.append(photoBox, infoBody, bottom);
+    card.style.cursor = "pointer";
+    card.addEventListener("click", (e) => {
+      if (e.target && typeof e.target.closest === "function" && e.target.closest("button")) return;
+      openMedDetail(med);
+    });
+    return card;
+  }
+
+  function renderBestSellers() {
+    const strip = document.getElementById("bestseller-strip");
+    if (!strip) return;
+    strip.innerHTML = "";
+    const ids = cfg.bestSellerIds || [];
+    const items = ids.map((id) => cfg.medicines.find((m) => m.id === id)).filter(Boolean);
+    const list = items.length ? items : cfg.medicines.slice(0, 10);
+    list.forEach((med) => strip.appendChild(buildProductCard(med)));
+  }
+
   function renderMedicines() {
     const grid = document.getElementById("medicine-grid");
     const countEl = document.getElementById("catalog-count");
@@ -334,74 +434,7 @@
       return;
     }
 
-    list.forEach((med) => {
-      const card = el("article", "med-card");
-      const discountPct = getDiscountPct(med);
-      const imgSrc =
-        med.image ||
-        (cfg.categoryImages && cfg.categoryImages[med.category]) ||
-        "images/prod-medicines.jpg";
-
-      const photoBox = el("div", "med-photo-box");
-      const img = document.createElement("img");
-      img.src = imgSrc;
-      img.alt = med.name;
-      img.loading = "lazy";
-      photoBox.appendChild(img);
-
-      if (discountPct > 0) {
-        photoBox.appendChild(el("span", "discount-ribbon", `${discountPct}% OFF`));
-      }
-      const rxBadge = el("span", `badge ${med.rx ? "badge-rx" : "badge-otc"}`, med.rx ? "Rx" : "OTC");
-      photoBox.appendChild(rxBadge);
-
-      const infoBody = el("div", "med-info-body");
-      const title = el("h3", "med-name", med.name);
-      const comp = el("p", "med-comp", med.composition);
-      const pack = el("p", "med-pack", `${med.pack} • ${med.brand}`);
-      infoBody.append(title, comp, pack);
-
-      const bottom = el("div", "med-bottom");
-      const priceRow = el("div", "price-row");
-      priceRow.appendChild(el("span", "price-now", `₹${med.price}`));
-      if (med.mrp > med.price) {
-        priceRow.appendChild(el("span", "price-mrp", `₹${med.mrp}`));
-      }
-      if (discountPct > 0) {
-        priceRow.appendChild(el("span", "price-off", `${discountPct}% OFF`));
-      }
-
-      const qty = getCartQty(med.id);
-      let actionControl;
-      if (qty === 0) {
-        actionControl = el("button", "btn-add", "+ Add to Cart");
-        actionControl.type = "button";
-        actionControl.addEventListener("click", () => updateCartQty(med.id, 1));
-      } else {
-        actionControl = el("div", "qty-stepper");
-        const minus = el("button", "", "−");
-        minus.type = "button";
-        minus.setAttribute("aria-label", `Decrease ${med.name}`);
-        minus.addEventListener("click", () => updateCartQty(med.id, -1));
-
-        const qtySpan = el("span", "", String(qty));
-        const plus = el("button", "", "+");
-        plus.type = "button";
-        plus.setAttribute("aria-label", `Increase ${med.name}`);
-        plus.addEventListener("click", () => updateCartQty(med.id, 1));
-
-        actionControl.append(minus, qtySpan, plus);
-      }
-
-      bottom.append(priceRow, actionControl);
-      card.append(photoBox, infoBody, bottom);
-      card.style.cursor = "pointer";
-      card.addEventListener("click", (e) => {
-        if (e.target && typeof e.target.closest === "function" && e.target.closest("button")) return;
-        openMedDetail(med);
-      });
-      grid.appendChild(card);
-    });
+    list.forEach((med) => grid.appendChild(buildProductCard(med)));
   }
 
   function renderOffers() {
@@ -643,6 +676,20 @@
     dd.innerHTML = "";
     dd.classList.remove("hidden");
 
+    const topBar = el("div", "sd-section-title");
+    topBar.style.display = "flex";
+    topBar.style.justifyContent = "space-between";
+    topBar.style.alignItems = "center";
+    topBar.appendChild(el("span", "", `Search: "${cleanQ}"`));
+    const closeDd = el("button", "sd-add-btn", "Close ✕");
+    closeDd.type = "button";
+    closeDd.addEventListener("click", (e) => {
+      e.stopPropagation();
+      hideSearchDropdown();
+    });
+    topBar.appendChild(closeDd);
+    dd.appendChild(topBar);
+
     const appendGroup = (titleText, items) => {
       if (!items || items.length === 0) return;
       dd.appendChild(el("div", "sd-section-title", titleText));
@@ -713,7 +760,9 @@
   async function performLiveSearch(query) {
     const cleanQ = (query || "").trim();
     if (!cleanQ) {
+      state.serverSearchHits = [];
       hideSearchDropdown();
+      renderMedicines();
       return;
     }
 
@@ -733,7 +782,9 @@
       if (!resp.ok) return;
       const data = await resp.json();
       if (state.searchQuery.trim() === cleanQ) {
-        renderSearchDropdown(data.storeResults || localHits, data.refResults || [], cleanQ);
+        state.serverSearchHits = data.refResults || [];
+        renderSearchDropdown(data.storeResults || localHits, state.serverSearchHits, cleanQ);
+        renderMedicines();
       }
     } catch (_) {
       // Keep local hits rendered
@@ -741,6 +792,7 @@
   }
 
   function syncCartUI() {
+    renderBestSellers();
     renderMedicines();
     renderCart();
     if (activeDetailMed && document.getElementById("med-detail-modal").classList.contains("open")) {
@@ -1188,6 +1240,7 @@
     searchInput.addEventListener("input", () => {
       state.searchQuery = searchInput.value;
       clearSearchBtn.classList.toggle("hidden", !state.searchQuery);
+      if (!state.searchQuery.trim()) state.serverSearchHits = [];
       renderMedicines();
       clearTimeout(searchDebounce);
       const q = state.searchQuery;
@@ -1198,6 +1251,16 @@
       }
     });
 
+    document.getElementById("search-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = searchInput.value.trim();
+      if (!q) return;
+      await performLiveSearch(q);
+      hideSearchDropdown();
+      if (typeof searchInput.blur === "function") searchInput.blur();
+      document.getElementById("catalog").scrollIntoView({ behavior: "smooth" });
+    });
+
     searchInput.addEventListener("focus", () => {
       if (state.searchQuery.trim()) performLiveSearch(state.searchQuery);
     });
@@ -1205,10 +1268,16 @@
     clearSearchBtn.addEventListener("click", () => {
       searchInput.value = "";
       state.searchQuery = "";
+      state.serverSearchHits = [];
       clearSearchBtn.classList.add("hidden");
       hideSearchDropdown();
       renderMedicines();
       searchInput.focus();
+    });
+
+    document.getElementById("welcome-shop-btn").addEventListener("click", () => {
+      showToast("WELCOME15 Offer Applied! Best sellers check karein");
+      document.getElementById("best-sellers").scrollIntoView({ behavior: "smooth" });
     });
 
     document.addEventListener("click", (e) => {
@@ -1350,6 +1419,7 @@
 
   hydrateStoreMeta();
   renderCategories();
+  renderBestSellers();
   renderMedicines();
   renderOffers();
   renderCart();

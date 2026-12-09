@@ -1,25 +1,20 @@
 /**
- * KANHA MEDICAL STORE — Central Configuration
- * ============================================
- * Akash bhai: Apni real store details yahan update karein.
- * Is ek file ko edit karne se poori website automatically update ho jayegi.
+ * KANHA MEDICAL STORE — Central Configuration (Fallback & Static Mode)
+ * Server runtime (/api/store-info) overrides medicines & store metadata live from SQLite.
  */
 
 window.STORE_CONFIG = {
-  // 1. Store Identity & Contact
   storeName: "Kanha Medical Store",
   tagline: "100% Genuine Medicines & Free Home Delivery (10 KM)",
-  whatsappNumber: "918687764310", // Format: 91 + 10-digit mobile number (bina '+' ya space ke)
+  whatsappNumber: "918687764310",
   phoneDisplay: "+91 86877 64310",
   email: "care@kanhamedical.example",
 
-  // 2. License, Pharmacist & Address
   drugLicenseNo: "DL-DEMO-20B/21B-00412",
   pharmacistName: "Registered Pharmacist",
   address: "Sports College Road, Near Dhruv Value Automobiles, Gorakhpur, Uttar Pradesh",
   landmark: "Near Dhruv Value Automobiles, Sports College Road, Gorakhpur",
 
-  // 3. Timings & Delivery Settings
   timings: {
     days: "Monday – Sunday (All 7 Days Open)",
     hoursDisplay: "8:00 AM – 10:30 PM",
@@ -34,17 +29,15 @@ window.STORE_CONFIG = {
     fee: 0
   },
 
-  // 4. Google Maps
   maps: {
     directionsUrl: "https://maps.google.com/?q=Kanha+Medical+Store+Sports+College+Road+Near+Dhruv+Value+Automobiles+Gorakhpur",
     embedQuery: "Sports College Road, Near Dhruv Value Automobiles, Gorakhpur, Uttar Pradesh"
   },
 
-  // 5. Promo Banner (matches Winter Wellness Collection hero card)
   promoBanner: {
-    title: "Winter Wellness Collection",
-    subtitle: "Up to 16% OFF • Free Delivery 10 KM",
-    ctaText: "Shop Now",
+    title: "Winter & Baby Care Collection",
+    subtitle: "Johnson's, Pampers, MamyPoko & Himalaya • Up to 20% OFF",
+    ctaText: "Shop Winter & Baby",
     targetCategory: "Winter Essentials",
     image: "images/banner-winter.jpg"
   },
@@ -61,338 +54,108 @@ window.STORE_CONFIG = {
     "Devices": "images/prod-devices.jpg"
   },
 
-  // 6. Store Offers
   offers: [
     {
-      id: "off-delivery",
-      badge: "10 KM FREE DELIVERY",
-      title: "Free Home Delivery up to 10 KM in Gorakhpur",
-      desc: "Sports College Road & nearby areas me tez aur safe home delivery.",
+      id: "off-welcome",
+      badge: "FLAT 15% OFF • CODE: WELCOME15",
+      title: "Flat 15% OFF on First Order + Free Delivery",
+      desc: "Sports College Road & 10 KM Gorakhpur me 30–45 min fast delivery.",
       filterCategory: "All"
     },
     {
-      id: "off-winter",
-      badge: "WINTER SPECIAL",
-      title: "Up to 15% OFF on Winter & Immunity Care",
-      desc: "Chyawanprash, Cough Syrups, Moisturizers aur Pain Relief gels par special discount.",
-      filterCategory: "Winter Essentials"
+      id: "off-winter-baby",
+      badge: "WINTER & BABY SPECIAL • UP TO 20% OFF",
+      title: "Johnson's Baby, Pampers, MamyPoko & Chyawanprash",
+      desc: "Sardiyon me bachon aur parivaar ke winter essentials par bumper savings.",
+      filterCategory: "Baby Care"
     },
     {
-      id: "off-chronic",
-      badge: "28-DAY REFILL",
-      title: "Monthly BP & Sugar Refill + Free Reminder",
-      desc: "Har mahine regular medicines par savings + 28ve din automatic refill follow-up.",
-      filterCategory: "Senior Care"
+      id: "off-devices",
+      badge: "UP TO 20% OFF • HOME HEALTH",
+      title: "BP Machine, Sugar Glucometer & Monthly Refills",
+      desc: "Omron BP Monitor, Accu-Chek, aur 28-Day regular BP/Sugar refill reminder.",
+      filterCategory: "Devices"
     }
   ],
 
-  // 7. 9 Core Categories (exact 3x3 Shop by Category grid)
   categories: [
-    { id: "Medicines", label: "Medicines", bg: "#CCFBF1", color: "#0F766E" },
-    { id: "Baby Care", label: "Baby Care", bg: "#DBEAFE", color: "#2563EB" },
-    { id: "Personal Care", label: "Personal Care", bg: "#FCE7F3", color: "#DB2777" },
-    { id: "Winter Essentials", label: "Winter Essentials", bg: "#FFEDD5", color: "#EA580C" },
-    { id: "Wellness", label: "Wellness", bg: "#DCFCE7", color: "#16A34A" },
-    { id: "Ayurveda", label: "Ayurveda", bg: "#FEE2E2", color: "#DC2626" },
-    { id: "Senior Care", label: "Senior Care", bg: "#EDE9FE", color: "#7C3AED" },
-    { id: "Nutrition", label: "Nutrition", bg: "#FEF9C3", color: "#CA8A04" },
-    { id: "Devices", label: "Devices", bg: "#F1F5F9", color: "#475569" }
+    { id: "Medicines", label: "Medicines", bg: "#CCFBF1", color: "#0F766E", image: "images/prod-medicines.jpg" },
+    { id: "Baby Care", label: "Baby Care", bg: "#DBEAFE", color: "#2563EB", image: "images/prod-baby.jpg" },
+    { id: "Personal Care", label: "Personal Care", bg: "#FCE7F3", color: "#DB2777", image: "images/prod-personal.jpg" },
+    { id: "Winter Essentials", label: "Winter Care", bg: "#FFEDD5", color: "#EA580C", image: "images/prod-winter.jpg" },
+    { id: "Wellness", label: "Wellness", bg: "#DCFCE7", color: "#16A34A", image: "images/prod-wellness.jpg" },
+    { id: "Ayurveda", label: "Himalaya & Herb", bg: "#FEE2E2", color: "#DC2626", image: "images/prod-ayurveda.jpg" },
+    { id: "Senior Care", label: "BP & Sugar", bg: "#EDE9FE", color: "#7C3AED", image: "images/prod-senior.jpg" },
+    { id: "Nutrition", label: "Nutrition", bg: "#FEF9C3", color: "#CA8A04", image: "images/prod-nutrition.jpg" },
+    { id: "Devices", label: "BP & Devices", bg: "#E2E8F0", color: "#334155", image: "images/prod-bp-machine.jpg" }
   ],
 
-  // 8. Medicine & Healthcare Catalog
+  bestSellerIds: [
+    "ayur-ashwagandha",
+    "pers-dettol-550",
+    "win-zandu-balm",
+    "baby-pampers-m",
+    "baby-mamypoko-l",
+    "baby-lotion",
+    "dev-bp-monitor",
+    "dev-glucometer",
+    "win-chyawanprash",
+    "ayur-liv52",
+    "well-volini-gel",
+    "med-pantosec-d"
+  ],
+
   medicines: [
-    // Medicines
-    {
-      id: "med-dolo-650",
-      name: "Dolo 650 Tablet",
-      composition: "Paracetamol IP 650 mg",
-      brand: "Micro Labs",
-      category: "Medicines",
-      pack: "Strip of 15 Tablets",
-      mrp: 36,
-      price: 30,
-      rx: false,
-      inStock: true
-    },
-    {
-      id: "med-pan-d",
-      name: "Pan-D Capsule PR",
-      composition: "Pantoprazole 40 mg + Domperidone 30 mg",
-      brand: "Alkem Labs",
-      category: "Medicines",
-      pack: "Strip of 15 Capsules",
-      mrp: 215,
-      price: 185,
-      rx: false,
-      inStock: true
-    },
-    {
-      id: "med-azithral-500",
-      name: "Azithral 500 Tablet",
-      composition: "Azithromycin IP 500 mg",
-      brand: "Alembic Pharma",
-      category: "Medicines",
-      pack: "Strip of 5 Tablets",
-      mrp: 132,
-      price: 118,
-      rx: true,
-      inStock: true
-    },
-    {
-      id: "med-augmentin-625",
-      name: "Augmentin 625 Duo",
-      composition: "Amoxycillin 500 mg + Clavulanic Acid 125 mg",
-      brand: "GSK Pharma",
-      category: "Medicines",
-      pack: "Strip of 10 Tablets",
-      mrp: 223,
-      price: 198,
-      rx: true,
-      inStock: true
-    },
+    { id: "med-dolo-650", name: "Dolo 650 Tablet", composition: "Paracetamol IP 650 mg (Fever & Pain)", brand: "Micro Labs", category: "Medicines", pack: "Strip of 15 Tablets", mrp: 36, price: 30, rx: false, inStock: true, image: "images/prod-medicines.jpg" },
+    { id: "med-pan-d", name: "Pan-D Capsule PR", composition: "Pantoprazole 40 mg + Domperidone 30 mg", brand: "Alkem Labs", category: "Medicines", pack: "Strip of 15 Capsules", mrp: 215, price: 182, rx: false, inStock: true, image: "images/prod-medicines.jpg" },
+    { id: "med-pantosec-d", name: "Pantosec-D SR Capsule", composition: "Pantoprazole 40 mg + Domperidone 30 mg (Acidity)", brand: "Cipla", category: "Medicines", pack: "Strip of 10 Capsules", mrp: 148, price: 125, rx: false, inStock: true, image: "images/prod-medicines.jpg" },
+    { id: "med-azithral-500", name: "Azithral 500 Tablet", composition: "Azithromycin IP 500 mg", brand: "Alembic Pharma", category: "Medicines", pack: "Strip of 5 Tablets", mrp: 132, price: 114, rx: true, inStock: true, image: "images/prod-medicines.jpg" },
+    { id: "med-augmentin-625", name: "Augmentin 625 Duo", composition: "Amoxycillin 500 mg + Clavulanic Acid 125 mg", brand: "GSK Pharma", category: "Medicines", pack: "Strip of 10 Tablets", mrp: 223, price: 192, rx: true, inStock: true, image: "images/prod-medicines.jpg" },
+    { id: "med-combiflam", name: "Combiflam Tablet", composition: "Ibuprofen 400 mg + Paracetamol 325 mg", brand: "Sanofi", category: "Medicines", pack: "Strip of 20 Tablets", mrp: 48, price: 41, rx: false, inStock: true, image: "images/prod-medicines.jpg" },
 
-    // Winter Essentials
-    {
-      id: "win-chyawanprash",
-      name: "Dabur Chyawanprash",
-      composition: "Awaleha • 40+ Ayurvedic Immunity Herbs",
-      brand: "Dabur",
-      category: "Winter Essentials",
-      pack: "Jar of 950 g",
-      mrp: 425,
-      price: 365,
-      rx: false,
-      inStock: true
-    },
-    {
-      id: "win-benadryl",
-      name: "Benadryl Cough Formula",
-      composition: "Diphenhydramine + Ammonium Chloride",
-      brand: "Kenvue / J&J",
-      category: "Winter Essentials",
-      pack: "Bottle of 150 ml",
-      mrp: 158,
-      price: 142,
-      rx: false,
-      inStock: true
-    },
-    {
-      id: "win-vicks-vaporub",
-      name: "Vicks VapoRub Balm",
-      composition: "Menthol + Camphor + Eucalyptus Oil",
-      brand: "P&G Health",
-      category: "Winter Essentials",
-      pack: "Bottle of 50 ml",
-      mrp: 175,
-      price: 158,
-      rx: false,
-      inStock: true
-    },
-    {
-      id: "win-montair-lc",
-      name: "Montair LC Tablet",
-      composition: "Montelukast 10 mg + Levocetirizine 5 mg",
-      brand: "Cipla",
-      category: "Winter Essentials",
-      pack: "Strip of 15 Tablets",
-      mrp: 350,
-      price: 305,
-      rx: true,
-      inStock: true
-    },
+    { id: "baby-pampers-m", name: "Pampers Active Baby Pants (M)", composition: "Ultra-Absorb Baby Diaper Pants", brand: "Pampers", category: "Baby Care", pack: "Pack of 38 Pants", mrp: 599, price: 499, rx: false, inStock: true, image: "images/prod-baby.jpg" },
+    { id: "baby-mamypoko-l", name: "MamyPoko Pants Extra Absorb (L)", composition: "All-Night Leak Lock Baby Pants", brand: "MamyPoko", category: "Baby Care", pack: "Pack of 34 Pants", mrp: 549, price: 459, rx: false, inStock: true, image: "images/prod-baby.jpg" },
+    { id: "baby-lotion", name: "Johnson's Baby Lotion", composition: "Mild Hypoallergenic Daily Moisturizer", brand: "Johnson & Johnson", category: "Baby Care", pack: "Bottle of 200 ml", mrp: 225, price: 189, rx: false, inStock: true, image: "images/prod-baby.jpg" },
+    { id: "baby-powder", name: "Johnson's Baby Powder", composition: "Soft Clinically Mild Baby Powder", brand: "Johnson & Johnson", category: "Baby Care", pack: "Bottle of 200 g", mrp: 185, price: 159, rx: false, inStock: true, image: "images/prod-baby.jpg" },
+    { id: "baby-himalaya-cream", name: "Himalaya Baby Cream", composition: "Olive Oil & Country Mallow Gentle Skin Care", brand: "Himalaya Wellness", category: "Baby Care", pack: "Tube of 100 ml", mrp: 170, price: 142, rx: false, inStock: true, image: "images/prod-baby.jpg" },
 
-    // Baby Care
-    {
-      id: "baby-pampers-m",
-      name: "Pampers Active Baby Pants",
-      composition: "Ultra-Absorb Diaper Pants (Medium)",
-      brand: "Pampers",
-      category: "Baby Care",
-      pack: "Pack of 38 Pants",
-      mrp: 599,
-      price: 519,
-      rx: false,
-      inStock: true
-    },
-    {
-      id: "baby-lotion",
-      name: "Johnson's Baby Lotion",
-      composition: "Mild Hypoallergenic Daily Moisturizer",
-      brand: "Johnson & Johnson",
-      category: "Baby Care",
-      pack: "Bottle of 200 ml",
-      mrp: 225,
-      price: 199,
-      rx: false,
-      inStock: true
-    },
+    { id: "pers-dettol-550", name: "Dettol Antiseptic Liquid", composition: "Chloroxylenol IP 4.8% w/v First Aid", brand: "Reckitt", category: "Personal Care", pack: "Bottle of 550 ml", mrp: 249, price: 212, rx: false, inStock: true, image: "images/prod-personal.jpg" },
+    { id: "pers-cetaphil", name: "Cetaphil Gentle Cleanser", composition: "Niacinamide + Panthenol Soap-Free Wash", brand: "Galderma", category: "Personal Care", pack: "Bottle of 125 ml", mrp: 399, price: 345, rx: false, inStock: true, image: "images/prod-personal.jpg" },
+    { id: "pers-himalaya-neem", name: "Himalaya Neem Face Wash", composition: "Purifying Neem & Turmeric Pimple Care", brand: "Himalaya Wellness", category: "Personal Care", pack: "Tube of 150 ml", mrp: 210, price: 175, rx: false, inStock: true, image: "images/prod-personal.jpg" },
+    { id: "pers-boroline", name: "Boroline Antiseptic Cream", composition: "Boric Acid + Zinc Oxide Winter Skin Repair", brand: "GD Pharma", category: "Personal Care", pack: "Tube of 40 g", mrp: 90, price: 79, rx: false, inStock: true, image: "images/prod-personal.jpg" },
 
-    // Personal Care
-    {
-      id: "pers-dettol-550",
-      name: "Dettol Antiseptic Liquid",
-      composition: "Chloroxylenol IP 4.8% w/v",
-      brand: "Reckitt",
-      category: "Personal Care",
-      pack: "Bottle of 550 ml",
-      mrp: 249,
-      price: 225,
-      rx: false,
-      inStock: true
-    },
-    {
-      id: "pers-cetaphil",
-      name: "Cetaphil Gentle Cleanser",
-      composition: "Niacinamide + Panthenol Soap-Free Wash",
-      brand: "Galderma",
-      category: "Personal Care",
-      pack: "Bottle of 125 ml",
-      mrp: 399,
-      price: 355,
-      rx: false,
-      inStock: true
-    },
+    { id: "win-chyawanprash", name: "Dabur Chyawanprash", composition: "Awaleha • 40+ Ayurvedic Immunity Herbs", brand: "Dabur", category: "Winter Essentials", pack: "Jar of 950 g", mrp: 425, price: 349, rx: false, inStock: true, image: "images/prod-winter.jpg" },
+    { id: "win-vicks-vaporub", name: "Vicks VapoRub Balm", composition: "Menthol + Camphor + Eucalyptus Cold Relief", brand: "P&G Health", category: "Winter Essentials", pack: "Bottle of 50 ml", mrp: 175, price: 148, rx: false, inStock: true, image: "images/prod-winter.jpg" },
+    { id: "win-zandu-balm", name: "Zandu Balm Ultra Power", composition: "Strong Headache, Cold & Body Ache Balm", brand: "Emami", category: "Winter Essentials", pack: "Bottle of 25 ml", mrp: 115, price: 97, rx: false, inStock: true, image: "images/prod-winter.jpg" },
+    { id: "win-benadryl", name: "Benadryl Cough Formula", composition: "Diphenhydramine + Ammonium Chloride", brand: "Kenvue / J&J", category: "Winter Essentials", pack: "Bottle of 150 ml", mrp: 158, price: 136, rx: false, inStock: true, image: "images/prod-winter.jpg" },
+    { id: "win-montair-lc", name: "Montair LC Tablet", composition: "Montelukast 10 mg + Levocetirizine 5 mg", brand: "Cipla", category: "Winter Essentials", pack: "Strip of 15 Tablets", mrp: 350, price: 298, rx: true, inStock: true, image: "images/prod-winter.jpg" },
+    { id: "win-vaseline-400", name: "Vaseline Intensive Winter Lotion", composition: "Deep Restore Micro-Droplets Moisturizer", brand: "HUL", category: "Winter Essentials", pack: "Bottle of 400 ml", mrp: 399, price: 325, rx: false, inStock: true, image: "images/prod-winter.jpg" },
 
-    // Wellness
-    {
-      id: "well-volini-gel",
-      name: "Volini Pain Relief Gel",
-      composition: "Diclofenac Diethylamine + Methyl Salicylate",
-      brand: "Sun Pharma",
-      category: "Wellness",
-      pack: "Tube of 75 g",
-      mrp: 245,
-      price: 215,
-      rx: false,
-      inStock: true
-    },
-    {
-      id: "well-electral-ors",
-      name: "Electral ORS Powder",
-      composition: "WHO Oral Rehydration Salts",
-      brand: "FDC Limited",
-      category: "Wellness",
-      pack: "Pack of 21.8 g",
-      mrp: 24,
-      price: 22,
-      rx: false,
-      inStock: true
-    },
+    { id: "well-volini-gel", name: "Volini Pain Relief Gel", composition: "Diclofenac Diethylamine + Methyl Salicylate", brand: "Sun Pharma", category: "Wellness", pack: "Tube of 75 g", mrp: 245, price: 208, rx: false, inStock: true, image: "images/prod-wellness.jpg" },
+    { id: "well-moov-spray", name: "Moov Pain Relief Spray", composition: "Fast Action Back, Knee & Muscle Spray", brand: "Reckitt", category: "Wellness", pack: "Can of 80 g", mrp: 295, price: 249, rx: false, inStock: true, image: "images/prod-wellness.jpg" },
+    { id: "well-electral-ors", name: "Electral ORS Powder", composition: "WHO Oral Rehydration Salts", brand: "FDC Limited", category: "Wellness", pack: "Pack of 21.8 g", mrp: 25, price: 22, rx: false, inStock: true, image: "images/prod-wellness.jpg" },
+    { id: "well-digene-gel", name: "Digene Acidity Gel Mint", composition: "Fast Gas & Acidity Relief Syrup", brand: "Abbott", category: "Wellness", pack: "Bottle of 200 ml", mrp: 175, price: 149, rx: false, inStock: true, image: "images/prod-wellness.jpg" },
+    { id: "well-pudinhara", name: "Dabur Pudin Hara Pearls", composition: "Natural Mint Stomach & Gas Relief", brand: "Dabur", category: "Wellness", pack: "Pack of 10 Pearls", mrp: 32, price: 28, rx: false, inStock: true, image: "images/prod-wellness.jpg" },
 
-    // Ayurveda
-    {
-      id: "ayur-liv52",
-      name: "Himalaya Liv.52 DS",
-      composition: "Herbal Liver Care Formula",
-      brand: "Himalaya Wellness",
-      category: "Ayurveda",
-      pack: "Bottle of 60 Tablets",
-      mrp: 210,
-      price: 185,
-      rx: false,
-      inStock: true
-    },
-    {
-      id: "ayur-honitus",
-      name: "Dabur Honitus Syrup",
-      composition: "Honey + Tulsi + Mulethi Herbal Cough Relief",
-      brand: "Dabur",
-      category: "Ayurveda",
-      pack: "Bottle of 100 ml",
-      mrp: 120,
-      price: 108,
-      rx: false,
-      inStock: true
-    },
+    { id: "ayur-ashwagandha", name: "Himalaya Ashwagandha", composition: "Pure Ashwagandha Root Immunity & Stress Care", brand: "Himalaya Wellness", category: "Ayurveda", pack: "Bottle of 60 Tablets", mrp: 240, price: 199, rx: false, inStock: true, image: "images/prod-ayurveda.jpg" },
+    { id: "ayur-liv52", name: "Himalaya Liv.52 DS", composition: "Double Strength Herbal Liver Care Formula", brand: "Himalaya Wellness", category: "Ayurveda", pack: "Bottle of 60 Tablets", mrp: 210, price: 178, rx: false, inStock: true, image: "images/prod-ayurveda.jpg" },
+    { id: "ayur-honitus", name: "Dabur Honitus Cough Syrup", composition: "Honey + Tulsi + Mulethi Herbal Cough Relief", brand: "Dabur", category: "Ayurveda", pack: "Bottle of 100 ml", mrp: 120, price: 102, rx: false, inStock: true, image: "images/prod-ayurveda.jpg" },
+    { id: "ayur-giloy", name: "Baidyanath Giloy Juice", composition: "Natural Immunity & Fever Recovery Juice", brand: "Baidyanath", category: "Ayurveda", pack: "Bottle of 500 ml", mrp: 220, price: 185, rx: false, inStock: true, image: "images/prod-ayurveda.jpg" },
 
-    // Senior Care
-    {
-      id: "sen-shelcal-500",
-      name: "Shelcal 500 Tablet",
-      composition: "Calcium 500 mg + Vitamin D3 250 IU",
-      brand: "Torrent Pharma",
-      category: "Senior Care",
-      pack: "Strip of 15 Tablets",
-      mrp: 158,
-      price: 138,
-      rx: false,
-      inStock: true
-    },
-    {
-      id: "sen-telma-40",
-      name: "Telma 40 Tablet",
-      composition: "Telmisartan IP 40 mg (BP Care)",
-      brand: "Glenmark",
-      category: "Senior Care",
-      pack: "Strip of 15 Tablets",
-      mrp: 214,
-      price: 189,
-      rx: true,
-      inStock: true
-    },
-    {
-      id: "sen-glycomet-500",
-      name: "Glycomet 500 SR",
-      composition: "Metformin Hydrochloride SR 500 mg",
-      brand: "USV Pvt Ltd",
-      category: "Senior Care",
-      pack: "Strip of 20 Tablets",
-      mrp: 52,
-      price: 46,
-      rx: true,
-      inStock: true
-    },
+    { id: "sen-shelcal-500", name: "Shelcal 500 Tablet", composition: "Calcium 500 mg + Vitamin D3 250 IU", brand: "Torrent Pharma", category: "Senior Care", pack: "Strip of 15 Tablets", mrp: 158, price: 134, rx: false, inStock: true, image: "images/prod-senior.jpg" },
+    { id: "sen-telma-40", name: "Telma 40 Tablet", composition: "Telmisartan IP 40 mg (BP Care)", brand: "Glenmark", category: "Senior Care", pack: "Strip of 15 Tablets", mrp: 214, price: 182, rx: true, inStock: true, image: "images/prod-senior.jpg" },
+    { id: "sen-telma-h", name: "Telma H Tablet", composition: "Telmisartan 40 mg + Hydrochlorothiazide 12.5 mg", brand: "Glenmark", category: "Senior Care", pack: "Strip of 15 Tablets", mrp: 290, price: 249, rx: true, inStock: true, image: "images/prod-senior.jpg" },
+    { id: "sen-glycomet-500", name: "Glycomet 500 SR", composition: "Metformin Hydrochloride SR 500 mg", brand: "USV Pvt Ltd", category: "Senior Care", pack: "Strip of 20 Tablets", mrp: 54, price: 46, rx: true, inStock: true, image: "images/prod-senior.jpg" },
+    { id: "sen-glycomet-gp1", name: "Glycomet-GP 1 Tablet", composition: "Glimepiride 1 mg + Metformin 500 mg SR", brand: "USV Pvt Ltd", category: "Senior Care", pack: "Strip of 15 Tablets", mrp: 117, price: 99, rx: true, inStock: true, image: "images/prod-senior.jpg" },
 
-    // Nutrition
-    {
-      id: "nut-becosules-z",
-      name: "Becosules Z Capsule",
-      composition: "Vitamin B-Complex + Vitamin C + Zinc",
-      brand: "Pfizer",
-      category: "Nutrition",
-      pack: "Strip of 20 Capsules",
-      mrp: 55,
-      price: 49,
-      rx: false,
-      inStock: true
-    },
-    {
-      id: "nut-ensure",
-      name: "Ensure Vanilla Nutrition",
-      composition: "Complete Balanced Protein & 32 Nutrients",
-      brand: "Abbott",
-      category: "Nutrition",
-      pack: "Jar of 400 g",
-      mrp: 765,
-      price: 685,
-      rx: false,
-      inStock: true
-    },
+    { id: "nut-becosules-z", name: "Becosules Z Capsule", composition: "Vitamin B-Complex + Vitamin C + Zinc", brand: "Pfizer", category: "Nutrition", pack: "Strip of 20 Capsules", mrp: 56, price: 48, rx: false, inStock: true, image: "images/prod-nutrition.jpg" },
+    { id: "nut-zincovit", name: "Zincovit Tablet", composition: "Multivitamin + Multimineral + Grape Seed", brand: "Apex Labs", category: "Nutrition", pack: "Strip of 15 Tablets", mrp: 110, price: 94, rx: false, inStock: true, image: "images/prod-nutrition.jpg" },
+    { id: "nut-ensure", name: "Ensure Vanilla Nutrition", composition: "Complete Balanced Protein & 32 Nutrients", brand: "Abbott", category: "Nutrition", pack: "Jar of 400 g", mrp: 765, price: 659, rx: false, inStock: true, image: "images/prod-nutrition.jpg" },
 
-    // Devices
-    {
-      id: "dev-accu-chek",
-      name: "Accu-Chek Active Strips",
-      composition: "Blood Glucose Test Strips",
-      brand: "Roche Diabetes",
-      category: "Devices",
-      pack: "Box of 50 Strips",
-      mrp: 1099,
-      price: 945,
-      rx: false,
-      inStock: true
-    },
-    {
-      id: "dev-thermometer",
-      name: "Dr. Morepen Thermometer",
-      composition: "Digital Clinical Fever Thermometer",
-      brand: "Morepen Labs",
-      category: "Devices",
-      pack: "1 Unit (With Case)",
-      mrp: 195,
-      price: 159,
-      rx: false,
-      inStock: true
-    }
+    { id: "dev-bp-monitor", name: "Omron HEM-7120 BP Monitor", composition: "Fully Automatic Digital Arm BP Machine", brand: "Omron Healthcare", category: "Devices", pack: "1 Unit + Cuff + Warranty", mrp: 2490, price: 1990, rx: false, inStock: true, image: "images/prod-bp-machine.jpg" },
+    { id: "dev-glucometer", name: "Accu-Chek Active Sugar Machine", composition: "Blood Glucose Meter Kit + 10 Free Strips", brand: "Roche Diabetes", category: "Devices", pack: "1 Glucometer Kit", mrp: 1299, price: 1075, rx: false, inStock: true, image: "images/prod-devices.jpg" },
+    { id: "dev-accu-chek", name: "Accu-Chek Active 50 Strips", composition: "Blood Glucose Test Strips", brand: "Roche Diabetes", category: "Devices", pack: "Box of 50 Strips", mrp: 1099, price: 925, rx: false, inStock: true, image: "images/prod-devices.jpg" },
+    { id: "dev-thermometer", name: "Dr. Morepen Thermometer", composition: "Digital Clinical Fever Thermometer", brand: "Morepen Labs", category: "Devices", pack: "1 Unit (With Case)", mrp: 195, price: 159, rx: false, inStock: true, image: "images/prod-devices.jpg" },
+    { id: "dev-oximeter", name: "Dr. Trust Pulse Oximeter", composition: "Fingertip SpO2 & Pulse Rate Monitor", brand: "Dr. Trust", category: "Devices", pack: "1 Unit + Batteries", mrp: 1499, price: 1199, rx: false, inStock: true, image: "images/prod-bp-machine.jpg" }
   ]
 };

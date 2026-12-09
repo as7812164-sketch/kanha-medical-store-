@@ -27,7 +27,6 @@ TELEGRAM_CHAT_ID = os.getenv("KANHA_TELEGRAM_CHAT_ID", "").strip()
 META_PIXEL_ID = os.getenv("KANHA_META_PIXEL_ID", "").strip()
 GA_MEASUREMENT_ID = os.getenv("KANHA_GA_MEASUREMENT_ID", "").strip()
 
-# Store Profile Defaults
 STORE_META = {
     "storeName": "Kanha Medical Store",
     "tagline": "100% Genuine Medicines & Free Home Delivery (10 KM)",
@@ -56,9 +55,9 @@ STORE_META = {
         "embedQuery": "Sports College Road, Near Dhruv Value Automobiles, Gorakhpur, Uttar Pradesh",
     },
     "promoBanner": {
-        "title": "Winter Wellness Collection",
-        "subtitle": "Up to 16% OFF • Free Delivery 10 KM",
-        "ctaText": "Shop Now",
+        "title": "Winter & Baby Care Collection",
+        "subtitle": "Johnson's, Pampers, MamyPoko & Himalaya • Up to 20% OFF",
+        "ctaText": "Shop Winter & Baby",
         "targetCategory": "Winter Essentials",
         "image": "images/banner-winter.jpg",
     },
@@ -77,64 +76,122 @@ CATEGORY_IMAGES = {
     "Devices": "images/prod-devices.jpg",
 }
 
+MEDICINE_IMAGES = {
+    "dev-bp-monitor": "images/prod-bp-machine.jpg",
+    "dev-oximeter": "images/prod-bp-machine.jpg",
+}
+
 CATEGORIES = [
-    {"id": "Medicines", "label": "Medicines", "bg": "#CCFBF1", "color": "#0F766E"},
-    {"id": "Baby Care", "label": "Baby Care", "bg": "#DBEAFE", "color": "#2563EB"},
-    {"id": "Personal Care", "label": "Personal Care", "bg": "#FCE7F3", "color": "#DB2777"},
-    {"id": "Winter Essentials", "label": "Winter Essentials", "bg": "#FFEDD5", "color": "#EA580C"},
-    {"id": "Wellness", "label": "Wellness", "bg": "#DCFCE7", "color": "#16A34A"},
-    {"id": "Ayurveda", "label": "Ayurveda", "bg": "#FEE2E2", "color": "#DC2626"},
-    {"id": "Senior Care", "label": "Senior Care", "bg": "#EDE9FE", "color": "#7C3AED"},
-    {"id": "Nutrition", "label": "Nutrition", "bg": "#FEF9C3", "color": "#CA8A04"},
-    {"id": "Devices", "label": "Devices", "bg": "#F1F5F9", "color": "#475569"},
+    {"id": "Medicines", "label": "Medicines", "bg": "#CCFBF1", "color": "#0F766E", "image": "images/prod-medicines.jpg"},
+    {"id": "Baby Care", "label": "Baby Care", "bg": "#DBEAFE", "color": "#2563EB", "image": "images/prod-baby.jpg"},
+    {"id": "Personal Care", "label": "Personal Care", "bg": "#FCE7F3", "color": "#DB2777", "image": "images/prod-personal.jpg"},
+    {"id": "Winter Essentials", "label": "Winter Care", "bg": "#FFEDD5", "color": "#EA580C", "image": "images/prod-winter.jpg"},
+    {"id": "Wellness", "label": "Wellness", "bg": "#DCFCE7", "color": "#16A34A", "image": "images/prod-wellness.jpg"},
+    {"id": "Ayurveda", "label": "Himalaya & Herb", "bg": "#FEE2E2", "color": "#DC2626", "image": "images/prod-ayurveda.jpg"},
+    {"id": "Senior Care", "label": "BP & Sugar", "bg": "#EDE9FE", "color": "#7C3AED", "image": "images/prod-senior.jpg"},
+    {"id": "Nutrition", "label": "Nutrition", "bg": "#FEF9C3", "color": "#CA8A04", "image": "images/prod-nutrition.jpg"},
+    {"id": "Devices", "label": "BP & Devices", "bg": "#E2E8F0", "color": "#334155", "image": "images/prod-bp-machine.jpg"},
 ]
 
 OFFERS = [
     {
-        "id": "off-delivery",
-        "badge": "10 KM FREE DELIVERY",
-        "title": "Free Home Delivery up to 10 KM in Gorakhpur",
-        "desc": "Sports College Road & nearby areas me tez aur safe home delivery.",
+        "id": "off-welcome",
+        "badge": "FLAT 15% OFF • CODE: WELCOME15",
+        "title": "Flat 15% OFF on First Order + Free Delivery",
+        "desc": "Sports College Road & 10 KM Gorakhpur me 30–45 min fast delivery.",
         "filterCategory": "All",
     },
     {
-        "id": "off-winter",
-        "badge": "WINTER SPECIAL",
-        "title": "Up to 15% OFF on Winter & Immunity Care",
-        "desc": "Chyawanprash, Cough Syrups, Moisturizers aur Pain Relief gels par special discount.",
-        "filterCategory": "Winter Essentials",
+        "id": "off-winter-baby",
+        "badge": "WINTER & BABY SPECIAL • UP TO 20% OFF",
+        "title": "Johnson's Baby, Pampers, MamyPoko & Chyawanprash",
+        "desc": "Sardiyon me bachon aur parivaar ke winter essentials par bumper savings.",
+        "filterCategory": "Baby Care",
     },
     {
-        "id": "off-chronic",
-        "badge": "28-DAY REFILL",
-        "title": "Monthly BP & Sugar Refill + Free Reminder",
-        "desc": "Har mahine regular medicines par savings + 28ve din automatic refill follow-up.",
-        "filterCategory": "Senior Care",
+        "id": "off-devices",
+        "badge": "UP TO 20% OFF • HOME HEALTH",
+        "title": "BP Machine, Sugar Glucometer & Monthly Refills",
+        "desc": "Omron BP Monitor, Accu-Chek, aur 28-Day regular BP/Sugar refill reminder.",
+        "filterCategory": "Devices",
     },
 ]
 
+# 43 curated fast-selling medicines, Baby Care, Himalaya/Ayurveda, OTC & Devices
 SEED_MEDICINES = [
-    ("med-dolo-650", "Dolo 650 Tablet", "Paracetamol IP 650 mg", "Micro Labs", "Medicines", "Strip of 15 Tablets", 36, 30, 0),
+    # Medicines
+    ("med-dolo-650", "Dolo 650 Tablet", "Paracetamol IP 650 mg (Fever & Pain)", "Micro Labs", "Medicines", "Strip of 15 Tablets", 36, 30, 0),
     ("med-pan-d", "Pan-D Capsule PR", "Pantoprazole 40 mg + Domperidone 30 mg", "Alkem Labs", "Medicines", "Strip of 15 Capsules", 215, 182, 0),
+    ("med-pantosec-d", "Pantosec-D SR Capsule", "Pantoprazole 40 mg + Domperidone 30 mg (Acidity)", "Cipla", "Medicines", "Strip of 10 Capsules", 148, 125, 0),
     ("med-azithral-500", "Azithral 500 Tablet", "Azithromycin IP 500 mg", "Alembic Pharma", "Medicines", "Strip of 5 Tablets", 132, 114, 1),
     ("med-augmentin-625", "Augmentin 625 Duo", "Amoxycillin 500 mg + Clavulanic Acid 125 mg", "GSK Pharma", "Medicines", "Strip of 10 Tablets", 223, 192, 1),
-    ("win-chyawanprash", "Dabur Chyawanprash", "Awaleha • 40+ Ayurvedic Immunity Herbs", "Dabur", "Winter Essentials", "Jar of 950 g", 425, 357, 0),
-    ("win-benadryl", "Benadryl Cough Formula", "Diphenhydramine + Ammonium Chloride", "Kenvue / J&J", "Winter Essentials", "Bottle of 150 ml", 158, 136, 0),
-    ("win-vicks-vaporub", "Vicks VapoRub Balm", "Menthol + Camphor + Eucalyptus Oil", "P&G Health", "Winter Essentials", "Bottle of 50 ml", 175, 149, 0),
-    ("win-montair-lc", "Montair LC Tablet", "Montelukast 10 mg + Levocetirizine 5 mg", "Cipla", "Winter Essentials", "Strip of 15 Tablets", 350, 298, 1),
-    ("baby-pampers-m", "Pampers Active Baby Pants", "Ultra-Absorb Diaper Pants (Medium)", "Pampers", "Baby Care", "Pack of 38 Pants", 599, 499, 0),
-    ("baby-lotion", "Johnson's Baby Lotion", "Mild Hypoallergenic Daily Moisturizer", "Johnson & Johnson", "Baby Care", "Bottle of 200 ml", 225, 192, 0),
-    ("pers-dettol-550", "Dettol Antiseptic Liquid", "Chloroxylenol IP 4.8% w/v", "Reckitt", "Personal Care", "Bottle of 550 ml", 249, 215, 0),
+    ("med-combiflam", "Combiflam Tablet", "Ibuprofen 400 mg + Paracetamol 325 mg", "Sanofi", "Medicines", "Strip of 20 Tablets", 48, 41, 0),
+
+    # Baby Care (Pampers, MamyPoko, Johnson's, Himalaya)
+    ("baby-pampers-m", "Pampers Active Baby Pants (M)", "Ultra-Absorb Baby Diaper Pants", "Pampers", "Baby Care", "Pack of 38 Pants", 599, 499, 0),
+    ("baby-mamypoko-l", "MamyPoko Pants Extra Absorb (L)", "All-Night Leak Lock Baby Pants", "MamyPoko", "Baby Care", "Pack of 34 Pants", 549, 459, 0),
+    ("baby-lotion", "Johnson's Baby Lotion", "Mild Hypoallergenic Daily Moisturizer", "Johnson & Johnson", "Baby Care", "Bottle of 200 ml", 225, 189, 0),
+    ("baby-powder", "Johnson's Baby Powder", "Soft Clinically Mild Baby Powder", "Johnson & Johnson", "Baby Care", "Bottle of 200 g", 185, 159, 0),
+    ("baby-himalaya-cream", "Himalaya Baby Cream", "Olive Oil & Country Mallow Gentle Skin Care", "Himalaya Wellness", "Baby Care", "Tube of 100 ml", 170, 142, 0),
+
+    # Personal Care
+    ("pers-dettol-550", "Dettol Antiseptic Liquid", "Chloroxylenol IP 4.8% w/v First Aid", "Reckitt", "Personal Care", "Bottle of 550 ml", 249, 212, 0),
     ("pers-cetaphil", "Cetaphil Gentle Cleanser", "Niacinamide + Panthenol Soap-Free Wash", "Galderma", "Personal Care", "Bottle of 125 ml", 399, 345, 0),
-    ("well-volini-gel", "Volini Pain Relief Gel", "Diclofenac Diethylamine + Methyl Salicylate", "Sun Pharma", "Wellness", "Tube of 75 g", 245, 209, 0),
+    ("pers-himalaya-neem", "Himalaya Neem Face Wash", "Purifying Neem & Turmeric Pimple Care", "Himalaya Wellness", "Personal Care", "Tube of 150 ml", 210, 175, 0),
+    ("pers-boroline", "Boroline Antiseptic Cream", "Boric Acid + Zinc Oxide Winter Skin Repair", "GD Pharma", "Personal Care", "Tube of 40 g", 90, 79, 0),
+
+    # Winter Essentials
+    ("win-chyawanprash", "Dabur Chyawanprash", "Awaleha • 40+ Ayurvedic Immunity Herbs", "Dabur", "Winter Essentials", "Jar of 950 g", 425, 349, 0),
+    ("win-vicks-vaporub", "Vicks VapoRub Balm", "Menthol + Camphor + Eucalyptus Cold Relief", "P&G Health", "Winter Essentials", "Bottle of 50 ml", 175, 148, 0),
+    ("win-zandu-balm", "Zandu Balm Ultra Power", "Strong Headache, Cold & Body Ache Balm", "Emami", "Winter Essentials", "Bottle of 25 ml", 115, 97, 0),
+    ("win-benadryl", "Benadryl Cough Formula", "Diphenhydramine + Ammonium Chloride", "Kenvue / J&J", "Winter Essentials", "Bottle of 150 ml", 158, 136, 0),
+    ("win-montair-lc", "Montair LC Tablet", "Montelukast 10 mg + Levocetirizine 5 mg", "Cipla", "Winter Essentials", "Strip of 15 Tablets", 350, 298, 1),
+    ("win-vaseline-400", "Vaseline Intensive Winter Lotion", "Deep Restore Micro-Droplets Moisturizer", "HUL", "Winter Essentials", "Bottle of 400 ml", 399, 325, 0),
+
+    # Wellness & OTC
+    ("well-volini-gel", "Volini Pain Relief Gel", "Diclofenac Diethylamine + Methyl Salicylate", "Sun Pharma", "Wellness", "Tube of 75 g", 245, 208, 0),
+    ("well-moov-spray", "Moov Pain Relief Spray", "Fast Action Back, Knee & Muscle Spray", "Reckitt", "Wellness", "Can of 80 g", 295, 249, 0),
     ("well-electral-ors", "Electral ORS Powder", "WHO Oral Rehydration Salts", "FDC Limited", "Wellness", "Pack of 21.8 g", 25, 22, 0),
-    ("ayur-liv52", "Himalaya Liv.52 DS", "Herbal Liver Care Formula", "Himalaya Wellness", "Ayurveda", "Bottle of 60 Tablets", 210, 179, 0),
-    ("ayur-honitus", "Dabur Honitus Syrup", "Honey + Tulsi + Mulethi Herbal Cough Relief", "Dabur", "Ayurveda", "Bottle of 100 ml", 120, 104, 0),
+    ("well-digene-gel", "Digene Acidity Gel Mint", "Fast Gas & Acidity Relief Syrup", "Abbott", "Wellness", "Bottle of 200 ml", 175, 149, 0),
+    ("well-pudinhara", "Dabur Pudin Hara Pearls", "Natural Mint Stomach & Gas Relief", "Dabur", "Wellness", "Pack of 10 Pearls", 32, 28, 0),
+
+    # Ayurveda (Himalaya Ashwagandha, Liv.52, Honitus, Giloy)
+    ("ayur-ashwagandha", "Himalaya Ashwagandha", "Pure Ashwagandha Root Immunity & Stress Care", "Himalaya Wellness", "Ayurveda", "Bottle of 60 Tablets", 240, 199, 0),
+    ("ayur-liv52", "Himalaya Liv.52 DS", "Double Strength Herbal Liver Care Formula", "Himalaya Wellness", "Ayurveda", "Bottle of 60 Tablets", 210, 178, 0),
+    ("ayur-honitus", "Dabur Honitus Cough Syrup", "Honey + Tulsi + Mulethi Herbal Cough Relief", "Dabur", "Ayurveda", "Bottle of 100 ml", 120, 102, 0),
+    ("ayur-giloy", "Baidyanath Giloy Juice", "Natural Immunity & Fever Recovery Juice", "Baidyanath", "Ayurveda", "Bottle of 500 ml", 220, 185, 0),
+
+    # Senior Care (BP & Sugar Regulars)
     ("sen-shelcal-500", "Shelcal 500 Tablet", "Calcium 500 mg + Vitamin D3 250 IU", "Torrent Pharma", "Senior Care", "Strip of 15 Tablets", 158, 134, 0),
     ("sen-telma-40", "Telma 40 Tablet", "Telmisartan IP 40 mg (BP Care)", "Glenmark", "Senior Care", "Strip of 15 Tablets", 214, 182, 1),
+    ("sen-telma-h", "Telma H Tablet", "Telmisartan 40 mg + Hydrochlorothiazide 12.5 mg", "Glenmark", "Senior Care", "Strip of 15 Tablets", 290, 249, 1),
     ("sen-glycomet-500", "Glycomet 500 SR", "Metformin Hydrochloride SR 500 mg", "USV Pvt Ltd", "Senior Care", "Strip of 20 Tablets", 54, 46, 1),
+    ("sen-glycomet-gp1", "Glycomet-GP 1 Tablet", "Glimepiride 1 mg + Metformin 500 mg SR", "USV Pvt Ltd", "Senior Care", "Strip of 15 Tablets", 117, 99, 1),
+
+    # Nutrition
     ("nut-becosules-z", "Becosules Z Capsule", "Vitamin B-Complex + Vitamin C + Zinc", "Pfizer", "Nutrition", "Strip of 20 Capsules", 56, 48, 0),
+    ("nut-zincovit", "Zincovit Tablet", "Multivitamin + Multimineral + Grape Seed", "Apex Labs", "Nutrition", "Strip of 15 Tablets", 110, 94, 0),
     ("nut-ensure", "Ensure Vanilla Nutrition", "Complete Balanced Protein & 32 Nutrients", "Abbott", "Nutrition", "Jar of 400 g", 765, 659, 0),
-    ("dev-accu-chek", "Accu-Chek Active Strips", "Blood Glucose Test Strips", "Roche Diabetes", "Devices", "Box of 50 Strips", 1099, 925, 0),
+
+    # Devices (BP Machine, Sugar Machine, Strips, Thermometer, Oximeter)
+    ("dev-bp-monitor", "Omron HEM-7120 BP Monitor", "Fully Automatic Digital Arm BP Machine", "Omron Healthcare", "Devices", "1 Unit + Cuff + Warranty", 2490, 1990, 0),
+    ("dev-glucometer", "Accu-Chek Active Sugar Machine", "Blood Glucose Meter Kit + 10 Free Strips", "Roche Diabetes", "Devices", "1 Glucometer Kit", 1299, 1075, 0),
+    ("dev-accu-chek", "Accu-Chek Active 50 Strips", "Blood Glucose Test Strips", "Roche Diabetes", "Devices", "Box of 50 Strips", 1099, 925, 0),
     ("dev-thermometer", "Dr. Morepen Thermometer", "Digital Clinical Fever Thermometer", "Morepen Labs", "Devices", "1 Unit (With Case)", 195, 159, 0),
+    ("dev-oximeter", "Dr. Trust Pulse Oximeter", "Fingertip SpO2 & Pulse Rate Monitor", "Dr. Trust", "Devices", "1 Unit + Batteries", 1499, 1199, 0),
+]
+
+BEST_SELLER_IDS = [
+    "ayur-ashwagandha",
+    "pers-dettol-550",
+    "win-zandu-balm",
+    "baby-pampers-m",
+    "baby-mamypoko-l",
+    "baby-lotion",
+    "dev-bp-monitor",
+    "dev-glucometer",
+    "win-chyawanprash",
+    "ayur-liv52",
+    "well-volini-gel",
+    "med-pantosec-d",
 ]

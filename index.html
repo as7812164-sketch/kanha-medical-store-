@@ -58,7 +58,7 @@
         </div>
       </div>
 
-      <div class="header-search-wrap">
+      <form id="search-form" class="header-search-wrap" role="search">
         <svg class="header-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"/>
           <path d="m21 21-4.3-4.3"/>
@@ -67,37 +67,41 @@
           type="search"
           id="search-input"
           class="header-search-input"
-          placeholder="Search Medicines (e.g. Telma, Glycomet GP 1, Dolo)..."
+          placeholder="Search Medicines (e.g. Pantosec, Telma, Glycomet GP 1)..."
           aria-label="Search Medicines and Healthcare Products"
           autocomplete="off"
         >
         <button type="button" id="clear-search-btn" class="clear-search-btn hidden" aria-label="Clear search">&times;</button>
         <div id="search-dropdown" class="search-dropdown hidden" role="listbox" aria-label="Medicine search results"></div>
-      </div>
+      </form>
     </div>
   </header>
 
   <main id="top" class="container main-content">
 
-    <!-- 2. HERO PROMO BANNER + DUAL ACTION PILLS -->
+    <!-- 2. HERO PROMO BANNER (With Soft Falling Snow Animation) + DUAL ACTION PILLS -->
     <section class="hero-layout" aria-label="Store Highlights">
       <div class="promo-banner">
-        <svg class="promo-snowflake" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E0F2FE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="12" y1="2" x2="12" y2="22"/>
-          <line x1="2" y1="12" x2="22" y2="12"/>
-          <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
-          <line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/>
-        </svg>
+        <div class="snow-layer" aria-hidden="true">
+          <span class="snowflake sf-1">*</span>
+          <span class="snowflake sf-2">*</span>
+          <span class="snowflake sf-3">*</span>
+          <span class="snowflake sf-4">*</span>
+          <span class="snowflake sf-5">*</span>
+          <span class="snowflake sf-6">*</span>
+          <span class="snowflake sf-7">*</span>
+          <span class="snowflake sf-8">*</span>
+        </div>
 
         <div class="promo-copy">
-          <span class="banner-deal-tag">UP TO 16% OFF • 10 KM FREE</span>
-          <h1 id="banner-title">Winter Wellness Collection</h1>
-          <p id="banner-subtitle">Up to 16% OFF • Free Delivery 10 KM</p>
-          <button type="button" class="btn-banner" id="banner-cta-btn">Shop Now</button>
+          <span class="banner-deal-tag">WINTER &amp; BABY SPECIAL • UP TO 20% OFF</span>
+          <h1 id="banner-title">Winter &amp; Baby Care Collection</h1>
+          <p id="banner-subtitle">Johnson's, Pampers, MamyPoko &amp; Himalaya • Up to 20% OFF</p>
+          <button type="button" class="btn-banner" id="banner-cta-btn">Shop Winter &amp; Baby</button>
         </div>
 
         <div class="promo-art" aria-hidden="true">
-          <img id="banner-image" src="images/banner-winter.jpg" alt="Winter Wellness Collection" class="banner-photo">
+          <img id="banner-image" src="images/banner-winter.jpg" alt="Winter Wellness &amp; Baby Care Collection" class="banner-photo">
         </div>
       </div>
 
@@ -135,11 +139,29 @@
       </div>
     </section>
 
-    <!-- 4. SPECIAL OFFERS & DEALS (Moved Right Under Categories for High Visibility) -->
-    <section id="offers" class="section-block" aria-labelledby="offers-heading">
+    <!-- 3B. BEST SELLERS HORIZONTAL SLIDING CAROUSEL -->
+    <section id="best-sellers" class="section-block" aria-labelledby="bestseller-heading">
       <div class="section-header">
+        <h2 class="section-title" id="bestseller-heading">Best Sellers &amp; Daily OTC</h2>
+        <span class="med-cat-tag">Swipe &rarr;</span>
+      </div>
+      <div class="bestseller-strip" id="bestseller-strip">
+        <!-- Populated dynamically from STORE_CONFIG.bestSellerIds -->
+      </div>
+    </section>
+
+    <!-- 4. SPECIAL OFFERS & DEALS (Moved Right Under Best Sellers) -->
+    <section id="offers" class="section-block" aria-labelledby="offers-heading">
+      <div class="welcome-offer-bar" id="welcome-offer-bar">
+        <div>
+          <strong>FLAT 15% OFF</strong>
+          <span>On Your First Order &bull; Code: <b>WELCOME15</b></span>
+        </div>
+        <button type="button" class="offer-cta-btn" id="welcome-shop-btn">Claim Now</button>
+      </div>
+      <div class="section-header" style="margin-top:0.85rem;">
         <h2 class="section-title" id="offers-heading">Today's Offers &amp; Savings</h2>
-        <span class="med-cat-tag">Up to 18% OFF</span>
+        <span class="med-cat-tag">Up to 20% OFF</span>
       </div>
       <div class="offers-grid" id="offers-grid">
         <!-- Populated dynamically -->

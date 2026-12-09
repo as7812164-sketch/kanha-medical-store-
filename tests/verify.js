@@ -167,6 +167,8 @@ assert.strictEqual(cfg.categories.length, 9, "Expected 9 categories");
 vm.runInNewContext(appJs, sandbox, { filename: "app.js" });
 
 assert.strictEqual(byId["category-grid"].children.length, 9);
+assert.strictEqual(byId["category-grid"].children[0].children[0].children[0].src, "images/prod-medicines.jpg");
+assert.strictEqual(byId["bestseller-strip"].children.length, 12);
 assert.strictEqual(byId["medicine-grid"].children.length, cfg.medicines.length);
 assert.strictEqual(byId["hero-phone-text"].textContent, "+91 86877 64310");
 
@@ -179,13 +181,16 @@ assert.strictEqual(byId["offers-grid"].children.length, 3);
 // Search & Category filter checks
 byId["search-input"].value = "Paracetamol";
 byId["search-input"].dispatchEvent({ type: "input" });
+assert.strictEqual(byId["medicine-grid"].children.length, 2);
+byId["search-input"].value = "Pantosec";
+byId["search-input"].dispatchEvent({ type: "input" });
 assert.strictEqual(byId["medicine-grid"].children.length, 1);
 byId["clear-search-btn"].click();
 assert.strictEqual(byId["medicine-grid"].children.length, cfg.medicines.length);
 
 // Sort by Top % OFF
 byId["sort-discount-btn"].click();
-assert.strictEqual(byId["medicine-grid"].children[0].children[0].children[1].textContent, "18% OFF");
+assert.strictEqual(byId["medicine-grid"].children[0].children[0].children[1].textContent, "20% OFF");
 byId["sort-discount-btn"].click(); // restore default order
 
 // Cart add & FREE 10 KM delivery math
