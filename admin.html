@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kanha Medical Store — Owner CRM &amp; Day-28 Refill Panel</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%2300897B'/%3E%3Cpath d='M15 8h6v7h7v6h-7v7h-6v-7H8v-6h7V8z' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script defer src="/js/admin.js"></script>
+</head>
+<body>
+  <header class="admin-header">
+    <div class="container admin-head-inner">
+      <div class="admin-brand">
+        <strong>Kanha Medical CRM</strong>
+        <span>Sports College Road, Near Dhruv Value Automobiles, Gorakhpur</span>
+      </div>
+      <div class="admin-head-actions">
+        <a href="/" class="btn btn-light">View Store</a>
+        <button type="button" class="btn btn-outline-light hidden" id="logout-btn">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- LOGIN VIEW -->
+  <main class="container" id="login-view">
+    <div class="login-card">
+      <h1>Owner CRM Login</h1>
+      <p>Apna Admin PIN daalein orders, parcha photos, aur Day-28 refill reminders dekhne ke liye.</p>
+      <form id="login-form" class="stack-form">
+        <input type="password" inputmode="numeric" id="pin-input" class="input" placeholder="Enter Admin PIN" required autocomplete="current-password">
+        <button type="submit" class="btn btn-primary">Unlock Dashboard</button>
+        <p class="error-text hidden" id="login-error"></p>
+      </form>
+    </div>
+  </main>
+
+  <!-- DASHBOARD VIEW -->
+  <main class="container hidden" id="dashboard-view">
+    <section class="stats-grid" aria-label="Store metrics">
+      <div class="stat-card">
+        <span>Today Orders</span>
+        <strong id="stat-today">0</strong>
+      </div>
+      <div class="stat-card accent-amber">
+        <span>New / Pending</span>
+        <strong id="stat-new">0</strong>
+      </div>
+      <div class="stat-card accent-red">
+        <span>Day-28 Refills Due</span>
+        <strong id="stat-due">0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Total Customers</span>
+        <strong id="stat-customers">0</strong>
+      </div>
+    </section>
+
+    <section class="source-strip" id="source-strip"></section>
+
+    <nav class="tab-bar" aria-label="CRM sections">
+      <button type="button" class="tab-btn active" data-tab="orders">Orders &amp; Parcha</button>
+      <button type="button" class="tab-btn" data-tab="refills">Day-28 Refills</button>
+      <button type="button" class="tab-btn" data-tab="customers">Customers</button>
+      <button type="button" class="tab-btn" data-tab="medicines">Medicines</button>
+      <button type="button" class="tab-btn refresh-btn" id="refresh-btn">Refresh</button>
+    </nav>
+
+    <!-- TAB 1: ORDERS & PARCHA -->
+    <section id="tab-orders" class="tab-panel">
+      <div class="filter-chips" id="order-filters">
+        <button type="button" class="chip active" data-status="all">All</button>
+        <button type="button" class="chip" data-status="new">New</button>
+        <button type="button" class="chip" data-status="out_for_delivery">Out for Delivery</button>
+        <button type="button" class="chip" data-status="delivered">Delivered</button>
+      </div>
+      <div id="orders-container" class="cards-list"></div>
+    </section>
+
+    <!-- TAB 2: DAY-28 REFILL ENGINE + COUNTER WALK-IN -->
+    <section id="tab-refills" class="tab-panel hidden">
+      <div class="panel-card">
+        <h2>Add Shop Counter Walk-In Customer (Auto Day-28 Timer)</h2>
+        <form id="walkin-form" class="walkin-grid">
+          <input type="text" id="wi-name" class="input" placeholder="Customer Name *" required>
+          <input type="tel" id="wi-phone" class="input" placeholder="Mobile Number *" required>
+          <input type="text" id="wi-address" class="input" placeholder="Area / Landmark (e.g. Rapti Nagar)">
+          <input type="text" id="wi-meds" class="input" placeholder="Medicines (e.g. Telma 40 + Glycomet)" required>
+          <input type="number" id="wi-total" class="input" placeholder="Bill Amount ₹" min="0" step="1">
+          <select id="wi-days" class="input" aria-label="Course duration">
+            <option value="30">30 Days Course (Remind on Day 28)</option>
+            <option value="15">15 Days Course (Remind on Day 13)</option>
+            <option value="60">60 Days Course (Remind on Day 58)</option>
+          </select>
+          <button type="submit" class="btn btn-primary">Save &amp; Schedule Reminder</button>
+        </form>
+      </div>
+
+      <h2 style="margin:1rem 0 0.65rem; font-size:1.05rem;">Follow-Up Queue (Due Today / Overdue / Next 3 Days)</h2>
+      <div id="refills-container" class="cards-list"></div>
+    </section>
+
+    <!-- TAB 3: CUSTOMERS DIRECTORY -->
+    <section id="tab-customers" class="tab-panel hidden">
+      <input type="search" id="customer-search" class="input" placeholder="Search customer by name, mobile, area, or Instagram/Google..." style="margin-bottom:0.85rem;">
+      <div id="customers-container" class="cards-list"></div>
+    </section>
+
+    <!-- TAB 4: MEDICINES MANAGER -->
+    <section id="tab-medicines" class="tab-panel hidden">
+      <div class="panel-card">
+        <h2 id="med-form-title">Add / Update Medicine</h2>
+        <form id="med-form" class="walkin-grid">
+          <input type="hidden" id="med-id">
+          <input type="text" id="med-name" class="input" placeholder="Medicine Name *" required>
+          <input type="text" id="med-comp" class="input" placeholder="Salt / Composition">
+          <input type="text" id="med-brand" class="input" placeholder="Company / Brand">
+          <select id="med-cat" class="input" aria-label="Category"></select>
+          <input type="text" id="med-pack" class="input" placeholder="Pack (e.g. Strip of 15 Tabs)">
+          <input type="number" id="med-mrp" class="input" placeholder="MRP ₹ *" min="1" step="0.5" required>
+          <input type="number" id="med-price" class="input" placeholder="Store Price ₹ *" min="1" step="0.5" required>
+          <label class="inline-check"><input type="checkbox" id="med-rx"> Rx Required</label>
+          <label class="inline-check"><input type="checkbox" id="med-stock" checked> In Stock</label>
+          <button type="submit" class="btn btn-primary">Save Medicine</button>
+        </form>
+      </div>
+      <div id="medicines-container" class="cards-list" style="margin-top:0.85rem;"></div>
+    </section>
+  </main>
+
+  <!-- PARCHA VIEWER MODAL -->
+  <div class="modal hidden" id="rx-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="rx-viewer-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="rx-viewer-title">Uploaded Prescription (Parcha)</h2>
+        <button type="button" class="close-btn" id="close-rx-viewer">&times;</button>
+      </div>
+      <div id="rx-viewer-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="admin-toast" role="status" aria-live="polite"></div>
+</body>
+</html>

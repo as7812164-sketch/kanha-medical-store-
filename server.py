@@ -1,0 +1,463 @@
+"""Kanha Medical Store — FastAPI + SQLite Production Server."""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import time
+import urllib.parse
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+import app_config
+import db
+import notify
+
+BASE_DIR = Path(__file__).resolve().parent
+SAFE_UPLOAD_RE = re.compile(r"^rx_[a-f0-9]{24}\.(jpg|jpeg|png|webp|pdf)$")
+ALLOWED_ORDER_STATUSES = {"new", "confirmed", "out_for_delivery", "delivered", "cancelled"}
+ALLOWED_REFILL_STATUSES = {"none", "scheduled", "reminded", "completed", "skipped"}
+
+# Simple in-memory login throttle per client IP
+_FAILED_LOGINS: dict[str, list[float]] = {}
+_REMINDER_TASK: asyncio.Task | None = None
+
+
+def _sign_session(exp_ts: int) -> str:
+    payload = str(exp_ts).encode("utf-8")
+    sig = hmac.new(app_config.SESSION_SECRET.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+    return f"{exp_ts}.{sig}"
+
+
+def _verify_session(cookie_val: str | None) -> bool:
+    if not cookie_val or "." not in cookie_val:
+        return False
+    ts_str, sig = cookie_val.split(".", 1)
+    if not ts_str.isdigit():
+        return False
+    exp_ts = int(ts_str)
+    if exp_ts < int(time.time()):
+        return False
+    expected = hmac.new(app_config.SESSION_SECRET.encode("utf-8"), ts_str.encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig, expected)
+
+
+def require_admin(request: Request) -> None:
+    if not _verify_session(request.cookies.get(app_config.ADMIN_COOKIE_NAME)):
+        raise HTTPException(status_code=401, detail="Admin authentication required")
+
+
+def _validate_upload_magic(ext: str, header: bytes) -> bool:
+    if ext == ".pdf":
+        return header.startswith(b"%PDF")
+    if ext in (".jpg", ".jpeg"):
+        return header.startswith(b"\xff\xd8\xff")
+    if ext == ".png":
+        return header.startswith(b"\x89PNG\r\n\x1a\n")
+    if ext == ".webp":
+        return header.startswith(b"RIFF") and header[8:12] == b"WEBP"
+    return False
+
+
+async def _save_rx_upload(upload: UploadFile) -> str:
+    filename = (upload.filename or "").lower()
+    ext = Path(filename).suffix
+    if ext not in {".jpg", ".jpeg", ".png", ".webp", ".pdf"}:
+        raise HTTPException(status_code=400, detail="Only JPG, PNG, WEBP, or PDF prescriptions are allowed")
+
+    data = await upload.read(app_config.MAX_UPLOAD_BYTES + 1)
+    if len(data) > app_config.MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Prescription file exceeds 10 MB limit")
+    if len(data) < 12 or not _validate_upload_magic(ext, data[:16]):
+        raise HTTPException(status_code=400, detail="Invalid or corrupted image/PDF file")
+
+    app_config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    safe_name = f"rx_{secrets.token_hex(12)}{ext}"
+    (app_config.UPLOAD_DIR / safe_name).write_bytes(data)
+    return safe_name
+
+
+def _build_whatsapp_link(order: dict[str, Any]) -> str:
+    clean_wa = re.sub(r"\D+", "", app_config.STORE_META["whatsappNumber"])
+    lines = [
+        f"*Order {order['order_code']} — {app_config.STORE_META['storeName']}*",
+        f"Name: {order['customer_name']}",
+        f"Mobile: {order['phone']}",
+        f"Address: {order['address']}",
+    ]
+    if order["items"]:
+        lines.append("")
+        lines.append("*Medicines:*")
+        for idx, item in enumerate(order["items"], 1):
+            lines.append(f"{idx}. {item['name']} x {item['qty']} = ₹{int(item['lineTotal'])}")
+        lines.append(f"*Total: ₹{int(order['total'])}* (Free Delivery)")
+    if order["rx_filename"]:
+        lines.append("Parcha website par upload kar diya hai (WhatsApp par bhi attach kar raha hu).")
+    if order["course_days"] >= 15:
+        lines.append(f"Course: {order['course_days']} Days Regular Course (Day-28 Reminder Active)")
+    return f"https://wa.me/{clean_wa}?text={urllib.parse.quote(chr(10).join(lines))}"
+
+
+async def _run_daily_refill_check_once() -> None:
+    now = db.now_ist()
+    if now.hour < 9:
+        return
+    today = db.today_ist_str()
+    due_items = [
+        item for item in db.get_due_refills(within_days=0)
+        if item["lastRemindedDate"] != today
+    ]
+    if not due_items:
+        return
+
+    lines = [f"Kanha Medical Store — Day-28 Refill Follow-Up ({today}):"]
+    for idx, item in enumerate(due_items[:20], 1):
+        lines.append(f"{idx}. {item['customerName']} ({item['phone']}) — Due {item['refillDueDate']}")
+    sent = await notify.send_telegram_alert("\n".join(lines))
+    if sent:
+        db.mark_refills_notified_today([item["id"] for item in due_items])
+
+
+async def _refill_scheduler_loop() -> None:
+    while True:
+        try:
+            await _run_daily_refill_check_once()
+        except Exception:
+            pass
+        await asyncio.sleep(3600)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    global _REMINDER_TASK
+    db.init_db()
+    app_config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    _REMINDER_TASK = asyncio.create_task(_refill_scheduler_loop())
+    try:
+        yield
+    finally:
+        if _REMINDER_TASK:
+            _REMINDER_TASK.cancel()
+
+
+app = FastAPI(title="Kanha Medical Store API", lifespan=lifespan)
+
+
+# ---------- Pydantic Models ----------
+class VisitPayload(BaseModel):
+    ad_source: str = "direct"
+    utm_campaign: str = ""
+
+
+class CallbackPayload(BaseModel):
+    customer_name: str = Field(..., min_length=2, max_length=100)
+    phone: str = Field(..., min_length=8, max_length=20)
+    address: str = Field(default="", max_length=250)
+    notes: str = Field(default="", max_length=300)
+    course_days: int = Field(default=0, ge=0, le=90)
+    ad_source: str = "direct"
+    utm_campaign: str = ""
+
+
+class LoginPayload(BaseModel):
+    pin: str = Field(..., min_length=1, max_length=32)
+
+
+class WalkInPayload(BaseModel):
+    customer_name: str = Field(..., min_length=2, max_length=100)
+    phone: str = Field(..., min_length=8, max_length=20)
+    address: str = Field(default="Counter Walk-In, Gorakhpur", max_length=250)
+    medicines_note: str = Field(default="Monthly Regular Course", max_length=400)
+    total: float = Field(default=0, ge=0, le=100000)
+    course_days: int = Field(default=30, ge=0, le=90)
+
+
+class OrderPatchPayload(BaseModel):
+    order_status: str | None = None
+    refill_status: str | None = None
+    course_days: int | None = Field(default=None, ge=0, le=90)
+
+
+class MedicinePayload(BaseModel):
+    id: str | None = None
+    name: str = Field(..., min_length=2, max_length=120)
+    composition: str = Field(default="", max_length=200)
+    brand: str = Field(default="", max_length=100)
+    category: str = Field(..., min_length=2, max_length=60)
+    pack: str = Field(default="", max_length=80)
+    mrp: float = Field(..., gt=0, le=100000)
+    price: float = Field(..., gt=0, le=100000)
+    rx: bool = False
+    in_stock: bool = True
+
+
+# ---------- Public Storefront Routes ----------
+@app.get("/", response_class=HTMLResponse)
+async def serve_home() -> FileResponse:
+    return FileResponse(BASE_DIR / "index.html")
+
+
+@app.get("/admin", response_class=HTMLResponse)
+async def serve_admin() -> FileResponse:
+    return FileResponse(BASE_DIR / "admin.html")
+
+
+@app.get("/api/health")
+async def health_check() -> dict[str, Any]:
+    return {"ok": True, "db": "connected", "todayIst": db.today_ist_str()}
+
+
+@app.get("/api/store-info")
+async def get_store_info() -> dict[str, Any]:
+    now = db.now_ist()
+    hour_dec = now.hour + now.minute / 60.0
+    timings = app_config.STORE_META["timings"]
+    is_open = timings["openHour24"] <= hour_dec <= timings["closeHour24"]
+    return {
+        "store": app_config.STORE_META,
+        "isOpen": is_open,
+        "categories": app_config.CATEGORIES,
+        "offers": app_config.OFFERS,
+        "medicines": db.list_medicines(only_in_stock=True),
+        "tracking": {
+            "metaPixelId": app_config.META_PIXEL_ID,
+            "gaMeasurementId": app_config.GA_MEASUREMENT_ID,
+        },
+    }
+
+
+@app.post("/api/track-visit")
+async def track_visit(payload: VisitPayload) -> dict[str, bool]:
+    db.record_ad_visit(payload.ad_source, payload.utm_campaign)
+    return {"ok": True}
+
+
+@app.post("/api/leads/callback")
+async def create_callback_lead(payload: CallbackPayload) -> dict[str, Any]:
+    norm = db.normalize_phone(payload.phone)
+    if len(norm) < 10:
+        raise HTTPException(status_code=400, detail="Valid 10-digit mobile number required")
+
+    order = db.create_order_record(
+        customer_name=payload.customer_name,
+        phone=payload.phone,
+        address=payload.address or "Callback Request (Gorakhpur 10 KM)",
+        order_type="callback",
+        items=[],
+        notes=payload.notes or "Requested quick callback & free delivery info",
+        ad_source=payload.ad_source,
+        utm_campaign=payload.utm_campaign,
+        course_days=payload.course_days,
+    )
+    await notify.send_telegram_alert(
+        f"New Callback Lead ({order['order_code']})\n"
+        f"Name: {order['customer_name']}\n"
+        f"Phone: {order['phone']}\n"
+        f"Area: {order['address']}\n"
+        f"Ad Source: {order['ad_source']}"
+    )
+    return {"ok": True, "order": order}
+
+
+@app.post("/api/orders")
+async def create_order(
+    customer_name: str = Form(..., min_length=2, max_length=100),
+    phone: str = Form(..., min_length=8, max_length=20),
+    address: str = Form(..., min_length=3, max_length=250),
+    order_type: str = Form("cart"),
+    payment_method: str = Form("UPI / Cash on Delivery"),
+    items_json: str = Form("[]"),
+    notes: str = Form(""),
+    ad_source: str = Form("direct"),
+    utm_campaign: str = Form(""),
+    course_days: int = Form(0),
+    rx_file: UploadFile | None = File(None),
+) -> dict[str, Any]:
+    if len(db.normalize_phone(phone)) < 10:
+        raise HTTPException(status_code=400, detail="Valid 10-digit mobile number required")
+
+    if order_type not in {"cart", "prescription"}:
+        raise HTTPException(status_code=400, detail="Invalid order type")
+
+    try:
+        items = json.loads(items_json) if items_json else []
+        if not isinstance(items, list):
+            items = []
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid cart items payload")
+
+    if order_type == "cart" and not items:
+        raise HTTPException(status_code=400, detail="Cart is empty")
+
+    rx_filename = ""
+    if rx_file and rx_file.filename:
+        rx_filename = await _save_rx_upload(rx_file)
+
+    order = db.create_order_record(
+        customer_name=customer_name,
+        phone=phone,
+        address=address,
+        order_type=order_type,
+        items=items,
+        payment_method=payment_method,
+        rx_filename=rx_filename,
+        notes=notes,
+        ad_source=ad_source,
+        utm_campaign=utm_campaign,
+        course_days=max(0, min(90, int(course_days))),
+    )
+    if order_type == "cart" and not order["items"]:
+        raise HTTPException(status_code=400, detail="No valid medicines found in cart")
+
+    whatsapp_url = _build_whatsapp_link(order)
+    await notify.send_telegram_alert(
+        f"New {order_type.upper()} Order ({order['order_code']})\n"
+        f"Name: {order['customer_name']}\n"
+        f"Phone: {order['phone']}\n"
+        f"Total: Rs {int(order['total'])}\n"
+        f"Source: {order['ad_source']}"
+        + (f"\nRefill Due: {order['refill_due_date']}" if order["refill_due_date"] else "")
+    )
+    return {"ok": True, "order": order, "whatsappUrl": whatsapp_url}
+
+
+# ---------- Protected Owner Admin Routes ----------
+@app.get("/api/admin/session")
+async def admin_session(request: Request) -> dict[str, bool]:
+    return {"authenticated": _verify_session(request.cookies.get(app_config.ADMIN_COOKIE_NAME))}
+
+
+@app.post("/api/admin/login")
+async def admin_login(payload: LoginPayload, request: Request, response: Response) -> dict[str, bool]:
+    ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    attempts = [t for t in _FAILED_LOGINS.get(ip, []) if now - t < 60]
+    if len(attempts) >= 5:
+        raise HTTPException(status_code=429, detail="Too many attempts. Wait 60 seconds.")
+
+    if not hmac.compare_digest(payload.pin.strip(), app_config.ADMIN_PIN):
+        attempts.append(now)
+        _FAILED_LOGINS[ip] = attempts
+        raise HTTPException(status_code=401, detail="Galat Admin PIN")
+
+    _FAILED_LOGINS.pop(ip, None)
+    exp = int(now + 12 * 3600)
+    response.set_cookie(
+        key=app_config.ADMIN_COOKIE_NAME,
+        value=_sign_session(exp),
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+        max_age=12 * 3600,
+    )
+    return {"ok": True}
+
+
+@app.post("/api/admin/logout")
+async def admin_logout(response: Response) -> dict[str, bool]:
+    response.delete_cookie(app_config.ADMIN_COOKIE_NAME)
+    return {"ok": True}
+
+
+@app.get("/api/admin/dashboard")
+async def admin_dashboard(_: None = Depends(require_admin)) -> dict[str, Any]:
+    data = db.get_dashboard_data()
+    data["store"] = app_config.STORE_META
+    data["categories"] = [c["id"] for c in app_config.CATEGORIES]
+    return data
+
+
+@app.post("/api/admin/walkin")
+async def admin_add_walkin(payload: WalkInPayload, _: None = Depends(require_admin)) -> dict[str, Any]:
+    if len(db.normalize_phone(payload.phone)) < 10:
+        raise HTTPException(status_code=400, detail="Valid 10-digit mobile number required")
+
+    order = db.create_order_record(
+        customer_name=payload.customer_name,
+        phone=payload.phone,
+        address=payload.address,
+        order_type="walkin",
+        items=[{"name": payload.medicines_note, "qty": 1, "lineTotal": payload.total}],
+        payment_method="Counter Cash / UPI",
+        notes=payload.medicines_note,
+        ad_source="walkin",
+        course_days=payload.course_days,
+        manual_total=payload.total,
+    )
+    return {"ok": True, "order": order}
+
+
+@app.patch("/api/admin/orders/{order_id}")
+async def admin_patch_order(
+    order_id: int,
+    payload: OrderPatchPayload,
+    _: None = Depends(require_admin),
+) -> dict[str, Any]:
+    if payload.order_status is not None and payload.order_status not in ALLOWED_ORDER_STATUSES:
+        raise HTTPException(status_code=400, detail="Invalid order_status")
+    if payload.refill_status is not None and payload.refill_status not in ALLOWED_REFILL_STATUSES:
+        raise HTTPException(status_code=400, detail="Invalid refill_status")
+
+    updated = db.update_order_fields(
+        order_id,
+        order_status=payload.order_status,
+        refill_status=payload.refill_status,
+        course_days=payload.course_days,
+    )
+    if not updated:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return {"ok": True, "order": updated}
+
+
+@app.post("/api/admin/medicines")
+async def admin_save_medicine(payload: MedicinePayload, _: None = Depends(require_admin)) -> dict[str, Any]:
+    if payload.price > payload.mrp:
+        raise HTTPException(status_code=400, detail="Selling price cannot exceed MRP")
+    med = db.upsert_medicine(
+        med_id=payload.id,
+        name=payload.name,
+        composition=payload.composition,
+        brand=payload.brand,
+        category=payload.category,
+        pack=payload.pack,
+        mrp=payload.mrp,
+        price=payload.price,
+        rx=payload.rx,
+        in_stock=payload.in_stock,
+    )
+    return {"ok": True, "medicine": med}
+
+
+@app.get("/api/admin/uploads/{filename}")
+async def admin_view_upload(filename: str, _: None = Depends(require_admin)) -> FileResponse:
+    if not SAFE_UPLOAD_RE.match(filename):
+        raise HTTPException(status_code=404, detail="File not found")
+    target = (app_config.UPLOAD_DIR / filename).resolve()
+    if not target.is_file() or target.parent != app_config.UPLOAD_DIR.resolve():
+        raise HTTPException(status_code=404, detail="File not found")
+    return FileResponse(target)
+
+
+# Mount static asset folders explicitly (never expose data/ or tests/)
+app.mount("/css", StaticFiles(directory=BASE_DIR / "css"), name="css")
+app.mount("/js", StaticFiles(directory=BASE_DIR / "js"), name="js")
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=int(os.getenv("PORT", "8095")),
+    )

@@ -1,0 +1,1033 @@
+/**
+ * KANHA MEDICAL STORE — Frontend Controller
+ * Connects to FastAPI + SQLite backend (/api/*) with offline fallback to STORE_CONFIG.
+ */
+(function () {
+  "use strict";
+
+  let cfg = window.STORE_CONFIG;
+  if (!cfg) {
+    console.error("STORE_CONFIG not loaded.");
+    return;
+  }
+
+  const STORAGE_KEYS = {
+    cart: "kanha_medical_cart_v1",
+    orders: "kanha_medical_orders_v1",
+    profile: "kanha_medical_profile_v1",
+    utm: "kanha_medical_utm_v1"
+  };
+
+  const MAX_RX_SIZE_BYTES = 10 * 1024 * 1024;
+  const IS_HTTP = typeof window !== "undefined" &&
+    window.location &&
+    (window.location.protocol === "http:" || window.location.protocol === "https:");
+
+  const state = {
+    selectedCategory: "All",
+    searchQuery: "",
+    cart: loadJson(STORAGE_KEYS.cart, []),
+    orders: loadJson(STORAGE_KEYS.orders, []),
+    profile: loadJson(STORAGE_KEYS.profile, { name: "", phone: "", address: "" }),
+    utm: detectUtm(),
+    rxFile: null,
+    rxPreviewUrl: null
+  };
+
+  function loadJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(fallback)) {
+        return Array.isArray(parsed) ? parsed : fallback;
+      }
+      return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+        ? parsed
+        : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_) {
+      // Ignore storage quota/private mode errors
+    }
+  }
+
+  function detectUtm() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.utm) || "null");
+      if (typeof window !== "undefined" && window.location && window.location.search) {
+        const params = new URLSearchParams(window.location.search);
+        const source = (params.get("utm_source") || params.get("source") || "").trim().toLowerCase();
+        const campaign = (params.get("utm_campaign") || "").trim();
+        if (source) {
+          const fresh = { ad_source: source, utm_campaign: campaign };
+          sessionStorage.setItem(STORAGE_KEYS.utm, JSON.stringify(fresh));
+          return fresh;
+        }
+      }
+      if (saved && saved.ad_source) return saved;
+    } catch (_) {
+      // Ignore sessionStorage restrictions
+    }
+    return { ad_source: "direct", utm_campaign: "" };
+  }
+
+  function trackAdVisitOnce() {
+    if (!IS_HTTP || typeof fetch !== "function") return;
+    try {
+      const key = `kanha_visit_logged_${state.utm.ad_source}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+      fetch("/api/track-visit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state.utm),
+        keepalive: true
+      }).catch(() => {});
+    } catch (_) {
+      // Ignore
+    }
+  }
+
+  function getCategorySvg(catId, strokeColor) {
+    const icons = {
+      "Medicines": `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="9" height="14" rx="2"/><path d="M8 7V4h5v3"/><line x1="10.5" y1="11" x2="10.5" y2="17"/><line x1="7.5" y1="14" x2="13.5" y2="14"/><circle cx="18" cy="17" r="3"/></svg>`,
+      "Baby Care": `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.2"/><path d="M7 13.5c0-1.6 2.2-2.8 5-2.8s5 1.2 5 2.8V18a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-4v-4.5z"/><path d="M9 15l6 3"/></svg>`,
+      "Personal Care": `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="7" height="14" rx="2"/><path d="M9.5 7V4h3"/><rect x="15" y="12" width="5" height="9" rx="1.5"/></svg>`,
+      "Winter Essentials": `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.9" y1="4.9" x2="19.1" y2="19.1"/><line x1="19.1" y1="4.9" x2="4.9" y2="19.1"/></svg>`,
+      "Wellness": `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9-9a5.2 5.2 0 0 1 9-4.7A5.2 5.2 0 0 1 21 12c-2 4.5-9 9-9 9z"/><polyline points="7 12 10 12 11.5 9.5 13 14.5 14.5 12 17 12"/></svg>`,
+      "Ayurveda": `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20c4-3 6-7 6-12-4 1-6 4-6 12z"/><path d="M12 20c-4-3-6-7-6-12 4 1 6 4 6 12z"/><path d="M12 20c0-6 2-11 0-16-2 5 0 10 0 16z"/></svg>`,
+      "Senior Care": `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="2.5"/><path d="M5 20v-6a3 3 0 0 1 6 0v6"/><circle cx="16.5" cy="8" r="2.2"/><path d="M14 20v-5a2.5 2.5 0 0 1 5 0v5"/></svg>`,
+      "Nutrition": `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c3.5-2 7 .8 7 5.2 0 4.5-3 8.8-7 8.8s-7-4.3-7-8.8C5 7.8 8.5 5 12 7z"/><path d="M12 7c0-2.5 1.8-4 4-4"/></svg>`,
+      "Devices": `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="11" height="14" rx="2"/><rect x="7" y="8" width="5" height="4" rx="1"/><path d="M15 12h3a2 2 0 0 1 2 2v5"/></svg>`
+    };
+    return icons[catId] || icons["Medicines"];
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => toast.classList.remove("show"), 2600);
+  }
+
+  function hydrateStoreMeta() {
+    document.title = `${cfg.storeName} — ${cfg.address}`;
+    document.getElementById("header-store-name").textContent = cfg.storeName;
+    document.getElementById("banner-title").textContent = cfg.promoBanner.title;
+    document.getElementById("banner-subtitle").textContent = cfg.promoBanner.subtitle;
+    document.getElementById("banner-cta-btn").textContent = cfg.promoBanner.ctaText;
+    document.getElementById("hero-phone-text").textContent = cfg.phoneDisplay;
+
+    const cleanWa = String(cfg.whatsappNumber).replace(/[^\d]/g, "");
+    const quickMsg = encodeURIComponent(`Namaste ${cfg.storeName}! Mujhe dawai order karni hai.`);
+    document.getElementById("hero-whatsapp-link").href = `https://wa.me/${cleanWa}?text=${quickMsg}`;
+
+    document.getElementById("info-store-name").textContent = cfg.storeName;
+    document.getElementById("info-address").textContent = cfg.address;
+    document.getElementById("info-timings").textContent = `${cfg.timings.days} • ${cfg.timings.hoursDisplay}`;
+    document.getElementById("info-phone").textContent = `${cfg.phoneDisplay} (Call & WhatsApp)`;
+    document.getElementById("info-license").textContent = `${cfg.drugLicenseNo} • ${cfg.pharmacistName}`;
+    document.getElementById("call-store-btn").href = `tel:${cfg.phoneDisplay.replace(/\s+/g, "")}`;
+    document.getElementById("directions-btn").href = cfg.maps.directionsUrl;
+    document.getElementById("map-landmark-text").textContent =
+      `${cfg.landmark} • ${cfg.delivery.estimatedTime} (${cfg.delivery.radiusKm} km free delivery)`;
+
+    updateOpenStatus();
+    prefillFormsFromProfile();
+  }
+
+  function updateOpenStatus() {
+    const now = new Date();
+    const hourDecimal = now.getHours() + now.getMinutes() / 60;
+    const isOpen = hourDecimal >= cfg.timings.openHour24 && hourDecimal <= cfg.timings.closeHour24;
+    const dot = document.getElementById("store-status-dot");
+    const txt = document.getElementById("store-status-text");
+    dot.classList.toggle("closed", !isOpen);
+    txt.textContent = isOpen ? "Open" : "Closed";
+  }
+
+  function prefillFormsFromProfile() {
+    const p = state.profile || {};
+    [["cart-name", p.name], ["cart-phone", p.phone], ["cart-address", p.address],
+     ["rx-name", p.name], ["rx-phone", p.phone], ["rx-address", p.address],
+     ["cb-name", p.name], ["cb-phone", p.phone], ["cb-address", p.address],
+     ["prof-name", p.name], ["prof-phone", p.phone], ["prof-address", p.address]
+    ].forEach(([id, val]) => {
+      const input = document.getElementById(id);
+      if (input && val) input.value = val;
+    });
+  }
+
+  async function syncFromServer() {
+    if (!IS_HTTP || typeof fetch !== "function") return;
+    try {
+      const resp = await fetch("/api/store-info");
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data && data.store && Array.isArray(data.medicines)) {
+        cfg = {
+          ...cfg,
+          ...data.store,
+          categories: data.categories || cfg.categories,
+          offers: data.offers || cfg.offers,
+          medicines: data.medicines
+        };
+        hydrateStoreMeta();
+        renderCategories();
+        renderMedicines();
+        renderOffers();
+        renderCart();
+      }
+    } catch (_) {
+      // Static fallback stays active
+    }
+  }
+
+  function renderCategories() {
+    const grid = document.getElementById("category-grid");
+    grid.innerHTML = "";
+
+    cfg.categories.forEach((cat) => {
+      const btn = el("button", `cat-tile${state.selectedCategory === cat.id ? " active" : ""}`);
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(state.selectedCategory === cat.id));
+
+      const iconBox = el("div", "cat-icon-box");
+      iconBox.style.backgroundColor = cat.bg;
+      iconBox.innerHTML = getCategorySvg(cat.id, cat.color);
+
+      const label = el("span", "cat-label", cat.label);
+
+      btn.append(iconBox, label);
+      btn.addEventListener("click", () => {
+        state.selectedCategory = state.selectedCategory === cat.id ? "All" : cat.id;
+        renderCategories();
+        renderMedicines();
+        document.getElementById("catalog").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      grid.appendChild(btn);
+    });
+  }
+
+  function getFilteredMedicines() {
+    const q = state.searchQuery.trim().toLowerCase();
+    return cfg.medicines.filter((med) => {
+      const catOk = state.selectedCategory === "All" || med.category === state.selectedCategory;
+      if (!catOk) return false;
+      if (!q) return true;
+      return (
+        med.name.toLowerCase().includes(q) ||
+        med.composition.toLowerCase().includes(q) ||
+        med.brand.toLowerCase().includes(q) ||
+        med.category.toLowerCase().includes(q)
+      );
+    });
+  }
+
+  function getCartQty(medId) {
+    const found = state.cart.find((item) => item.id === medId);
+    return found ? found.qty : 0;
+  }
+
+  function updateCartQty(medId, delta) {
+    const med = cfg.medicines.find((m) => m.id === medId);
+    if (!med) return;
+
+    const existing = state.cart.find((item) => item.id === medId);
+    if (!existing && delta > 0) {
+      state.cart.push({ id: med.id, qty: 1 });
+      showToast(`${med.name} cart me add ho gaya`);
+    } else if (existing) {
+      existing.qty += delta;
+      if (existing.qty <= 0) {
+        state.cart = state.cart.filter((item) => item.id !== medId);
+      }
+    }
+    saveJson(STORAGE_KEYS.cart, state.cart);
+    syncCartUI();
+  }
+
+  function renderMedicines() {
+    const grid = document.getElementById("medicine-grid");
+    const countEl = document.getElementById("catalog-count");
+    const filterBar = document.getElementById("active-filter-bar");
+    const filterLabel = document.getElementById("active-filter-label");
+
+    const list = getFilteredMedicines();
+    countEl.textContent = `${list.length} items`;
+
+    if (state.selectedCategory !== "All") {
+      filterBar.classList.remove("hidden");
+      filterLabel.textContent = `Category: ${state.selectedCategory}`;
+    } else {
+      filterBar.classList.add("hidden");
+    }
+
+    grid.innerHTML = "";
+
+    if (list.length === 0) {
+      const empty = el("div", "empty-state");
+      const title = el("strong", "", "Koi matching medicine nahi mili.");
+      const desc = el("p", "", "Aap seedha doctor ka parcha upload karke ya callback maangkar dawai order kar sakte hain.");
+      desc.style.color = "#475569";
+      desc.style.fontSize = "0.85rem";
+      const btn = el("button", "btn btn-primary", "Upload Prescription / Order");
+      btn.type = "button";
+      btn.addEventListener("click", () => openModal("rx-modal"));
+      empty.append(title, desc, btn);
+      grid.appendChild(empty);
+      return;
+    }
+
+    list.forEach((med) => {
+      const card = el("article", "med-card");
+
+      const topBlock = el("div");
+      const topRow = el("div", "med-top-row");
+      const rxBadge = el("span", `badge ${med.rx ? "badge-rx" : "badge-otc"}`, med.rx ? "Rx Required" : "OTC");
+      const catTag = el("span", "med-cat-tag", med.category);
+      topRow.append(rxBadge, catTag);
+
+      const title = el("h3", "med-name", med.name);
+      const comp = el("p", "med-comp", med.composition);
+      const pack = el("p", "med-pack", `${med.pack} • ${med.brand}`);
+      topBlock.append(topRow, title, comp, pack);
+
+      const bottom = el("div", "med-bottom");
+      const priceWrap = el("div");
+      const priceNow = el("span", "price-now", `₹${med.price}`);
+      priceWrap.appendChild(priceNow);
+      if (med.mrp > med.price) {
+        const mrp = el("span", "price-mrp", `MRP ₹${med.mrp}`);
+        priceWrap.appendChild(mrp);
+      }
+
+      const qty = getCartQty(med.id);
+      let actionControl;
+      if (qty === 0) {
+        actionControl = el("button", "btn-add", "+ Add");
+        actionControl.type = "button";
+        actionControl.addEventListener("click", () => updateCartQty(med.id, 1));
+      } else {
+        actionControl = el("div", "qty-stepper");
+        const minus = el("button", "", "−");
+        minus.type = "button";
+        minus.setAttribute("aria-label", `Decrease ${med.name}`);
+        minus.addEventListener("click", () => updateCartQty(med.id, -1));
+
+        const qtySpan = el("span", "", String(qty));
+        const plus = el("button", "", "+");
+        plus.type = "button";
+        plus.setAttribute("aria-label", `Increase ${med.name}`);
+        plus.addEventListener("click", () => updateCartQty(med.id, 1));
+
+        actionControl.append(minus, qtySpan, plus);
+      }
+
+      bottom.append(priceWrap, actionControl);
+      card.append(topBlock, bottom);
+      grid.appendChild(card);
+    });
+  }
+
+  function renderOffers() {
+    const grid = document.getElementById("offers-grid");
+    grid.innerHTML = "";
+
+    cfg.offers.forEach((offer) => {
+      const card = el("div", "offer-card");
+      const left = el("div");
+      const badge = el("span", "offer-badge", offer.badge);
+      const title = el("h3", "", offer.title);
+      const desc = el("p", "", offer.desc);
+      left.append(badge, title, desc);
+
+      const btn = el("button", "btn btn-outline", "Explore");
+      btn.type = "button";
+      btn.addEventListener("click", () => {
+        state.selectedCategory = offer.filterCategory || "All";
+        renderCategories();
+        renderMedicines();
+        document.getElementById("catalog").scrollIntoView({ behavior: "smooth" });
+      });
+
+      card.append(left, btn);
+      grid.appendChild(card);
+    });
+  }
+
+  function calculateCartTotals() {
+    let subtotal = 0;
+    let mrpTotal = 0;
+    const detailedItems = [];
+
+    state.cart.forEach((entry) => {
+      const qty = Math.max(0, Math.floor(Number(entry && entry.qty) || 0));
+      if (!qty) return;
+      const med = cfg.medicines.find((m) => m.id === entry.id);
+      if (!med) return;
+      const lineTotal = med.price * qty;
+      subtotal += lineTotal;
+      mrpTotal += med.mrp * qty;
+      detailedItems.push({ ...med, qty, lineTotal });
+    });
+
+    const savings = Math.max(0, mrpTotal - subtotal);
+    const delivery = subtotal === 0 || subtotal >= cfg.delivery.freeAbove ? 0 : cfg.delivery.fee;
+    const total = subtotal + delivery;
+    return { detailedItems, subtotal, savings, delivery, total };
+  }
+
+  function renderCart() {
+    const totalCount = state.cart.reduce((sum, x) => sum + x.qty, 0);
+    document.getElementById("cart-badge").textContent = String(totalCount);
+
+    const listEl = document.getElementById("cart-items-list");
+    const sumBox = document.getElementById("cart-summary-box");
+    const formEl = document.getElementById("cart-checkout-form");
+    const footerEl = document.getElementById("cart-footer");
+
+    const { detailedItems, subtotal, savings, delivery, total } = calculateCartTotals();
+    listEl.innerHTML = "";
+
+    if (detailedItems.length === 0) {
+      sumBox.classList.add("hidden");
+      formEl.classList.add("hidden");
+      footerEl.classList.add("hidden");
+
+      const empty = el("div", "empty-state");
+      empty.appendChild(el("strong", "", "Aapka cart abhi khaali hai."));
+      const p = el("p", "", "Medicines add karein ya seedha Prescription upload karein.");
+      p.style.fontSize = "0.84rem";
+      p.style.color = "#475569";
+      empty.appendChild(p);
+      listEl.appendChild(empty);
+      return;
+    }
+
+    sumBox.classList.remove("hidden");
+    formEl.classList.remove("hidden");
+    footerEl.classList.remove("hidden");
+
+    detailedItems.forEach((item) => {
+      const row = el("div", "cart-item");
+      const info = el("div");
+      info.appendChild(el("strong", "", item.name));
+      const sub = el("div", "", `₹${item.price} x ${item.qty} = ₹${item.lineTotal}`);
+      sub.style.fontSize = "0.78rem";
+      sub.style.color = "#475569";
+      info.appendChild(sub);
+
+      const stepper = el("div", "qty-stepper");
+      const minus = el("button", "", "−");
+      minus.type = "button";
+      minus.addEventListener("click", () => updateCartQty(item.id, -1));
+      const qtyTxt = el("span", "", String(item.qty));
+      const plus = el("button", "", "+");
+      plus.type = "button";
+      plus.addEventListener("click", () => updateCartQty(item.id, 1));
+      stepper.append(minus, qtyTxt, plus);
+
+      row.append(info, stepper);
+      listEl.appendChild(row);
+    });
+
+    document.getElementById("sum-subtotal").textContent = `₹${subtotal}`;
+    document.getElementById("sum-savings").textContent = `−₹${savings}`;
+    document.getElementById("sum-delivery").textContent = delivery === 0 ? "FREE" : `₹${delivery}`;
+    document.getElementById("sum-total").textContent = `₹${total}`;
+  }
+
+  function syncCartUI() {
+    renderMedicines();
+    renderCart();
+  }
+
+  // Modal & Drawer Management
+  let lastTriggerEl = null;
+
+  function blurIfInsidePanel(panel) {
+    const active = document.activeElement;
+    if (active && panel && typeof panel.contains === "function" && panel.contains(active)) {
+      if (typeof active.blur === "function") active.blur();
+    }
+  }
+
+  function closeAllPanels(restoreFocus = true) {
+    const drawer = document.getElementById("cart-drawer");
+    blurIfInsidePanel(drawer);
+    document.querySelectorAll(".modal").forEach((m) => blurIfInsidePanel(m));
+
+    document.getElementById("backdrop").classList.remove("open");
+    drawer.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+    document.querySelectorAll(".modal").forEach((m) => {
+      m.classList.remove("open");
+      m.setAttribute("aria-hidden", "true");
+    });
+
+    if (restoreFocus && lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+      lastTriggerEl.focus();
+      lastTriggerEl = null;
+    }
+  }
+
+  function openCartDrawer() {
+    const trigger = document.activeElement;
+    closeAllPanels(false);
+    lastTriggerEl = trigger;
+    document.getElementById("backdrop").classList.add("open");
+    const drawer = document.getElementById("cart-drawer");
+    drawer.classList.add("open");
+    drawer.setAttribute("aria-hidden", "false");
+  }
+
+  function openModal(id) {
+    const trigger = document.activeElement;
+    closeAllPanels(false);
+    lastTriggerEl = trigger;
+    if (id === "orders-modal") renderOrdersHistory();
+    document.getElementById("backdrop").classList.add("open");
+    const modal = document.getElementById(id);
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+  }
+
+  function showSuccessModal({ code, desc, refillDueDate, whatsappUrl }) {
+    document.getElementById("success-code").textContent = code;
+    document.getElementById("success-desc").textContent = desc;
+    const refillEl = document.getElementById("success-refill-note");
+    if (refillDueDate) {
+      refillEl.textContent = `28-Day Refill Reminder Active: ${refillDueDate} ko follow-up alert set ho gaya hai.`;
+      refillEl.classList.remove("hidden");
+    } else {
+      refillEl.classList.add("hidden");
+    }
+    const waBtn = document.getElementById("success-wa-btn");
+    if (whatsappUrl) {
+      waBtn.href = whatsappUrl;
+      waBtn.classList.remove("hidden");
+    } else {
+      waBtn.classList.add("hidden");
+    }
+    openModal("success-modal");
+  }
+
+  function buildCartMessage() {
+    const form = document.getElementById("cart-checkout-form");
+    if (!form.reportValidity()) return null;
+
+    const name = document.getElementById("cart-name").value.trim();
+    const phone = document.getElementById("cart-phone").value.trim();
+    const address = document.getElementById("cart-address").value.trim();
+    const payment = document.getElementById("cart-payment").value;
+    const notes = document.getElementById("cart-notes").value.trim();
+    const monthly = document.getElementById("cart-course-monthly").checked;
+
+    const { detailedItems, subtotal, delivery, total } = calculateCartTotals();
+    const hasRx = detailedItems.some((i) => i.rx);
+
+    const lines = [
+      `*New Medicine Order — ${cfg.storeName}*`,
+      `Customer: ${name}`,
+      `Mobile: ${phone}`,
+      `Address: ${address}`,
+      `Payment: ${payment}`,
+      "",
+      "*Ordered Items:*"
+    ];
+    detailedItems.forEach((item, idx) => {
+      lines.push(`${idx + 1}. ${item.name} (${item.pack}) x ${item.qty} = ₹${item.lineTotal}${item.rx ? " [Rx]" : ""}`);
+    });
+    lines.push("");
+    lines.push(`Subtotal: ₹${subtotal}`);
+    lines.push(`Delivery: ${delivery === 0 ? "FREE" : "₹" + delivery}`);
+    lines.push(`*Total Payable: ₹${total}*`);
+    if (monthly) lines.push("Course: 30-Day Monthly Regular Medicine (Day-28 Reminder)");
+    if (hasRx) lines.push("Note: Isme Rx medicines hain, main doctor ka parcha WhatsApp par bhej raha hu.");
+    if (notes) lines.push(`Instructions: ${notes}`);
+
+    return {
+      text: lines.join("\n"),
+      summaryTitle: `${detailedItems.length} Medicine(s) • ₹${total}`,
+      customer: { name, phone, address },
+      items: detailedItems.map((i) => ({ id: i.id, qty: i.qty })),
+      payment,
+      notes,
+      courseDays: monthly ? 30 : 0
+    };
+  }
+
+  function buildRxMessage() {
+    const form = document.getElementById("rx-form");
+    if (!form.reportValidity()) return null;
+
+    const name = document.getElementById("rx-name").value.trim();
+    const phone = document.getElementById("rx-phone").value.trim();
+    const address = document.getElementById("rx-address").value.trim();
+    const notes = document.getElementById("rx-notes").value.trim();
+    const monthly = document.getElementById("rx-course-monthly").checked;
+    const fileNote = state.rxFile
+      ? `Attached File: ${state.rxFile.name}`
+      : "Prescription photo WhatsApp chat me send kar raha hu.";
+
+    const lines = [
+      `*Prescription Order — ${cfg.storeName}*`,
+      `Patient: ${name}`,
+      `Mobile: ${phone}`,
+      `Address: ${address}`,
+      fileNote
+    ];
+    if (monthly) lines.push("Course: 30-Day Monthly Regular Medicine (Day-28 Reminder)");
+    if (notes) lines.push(`Notes: ${notes}`);
+
+    return {
+      text: lines.join("\n"),
+      summaryTitle: state.rxFile ? `Prescription: ${state.rxFile.name}` : "Prescription Order",
+      customer: { name, phone, address },
+      notes,
+      courseDays: monthly ? 30 : 0
+    };
+  }
+
+  function recordOrderLocal(summaryTitle, whatsappMessage, customer, orderCode) {
+    if (customer && customer.name) {
+      state.profile = {
+        name: customer.name,
+        phone: customer.phone,
+        address: customer.address
+      };
+      saveJson(STORAGE_KEYS.profile, state.profile);
+      prefillFormsFromProfile();
+    }
+
+    const entry = {
+      id: orderCode || ("ORD-" + Date.now().toString().slice(-6)),
+      date: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
+      summary: summaryTitle,
+      message: whatsappMessage
+    };
+    state.orders.unshift(entry);
+    state.orders = state.orders.slice(0, 15);
+    saveJson(STORAGE_KEYS.orders, state.orders);
+  }
+
+  function openWhatsAppWithOrder(payload) {
+    const cleanWa = String(cfg.whatsappNumber).replace(/[^\d]/g, "");
+    const url = `https://wa.me/${cleanWa}?text=${encodeURIComponent(payload.text)}`;
+    recordOrderLocal(payload.summaryTitle, payload.text, payload.customer);
+    window.open(url, "_blank", "noopener");
+    showToast("WhatsApp order ready hai!");
+  }
+
+  async function submitCartToBackend() {
+    const payload = buildCartMessage();
+    if (!payload) return;
+
+    if (!IS_HTTP || typeof fetch !== "function") {
+      openWhatsAppWithOrder(payload);
+      return;
+    }
+
+    const btn = document.getElementById("cart-submit-btn");
+    btn.disabled = true;
+    try {
+      const fd = new FormData();
+      fd.append("customer_name", payload.customer.name);
+      fd.append("phone", payload.customer.phone);
+      fd.append("address", payload.customer.address);
+      fd.append("order_type", "cart");
+      fd.append("payment_method", payload.payment);
+      fd.append("items_json", JSON.stringify(payload.items));
+      fd.append("notes", payload.notes);
+      fd.append("ad_source", state.utm.ad_source);
+      fd.append("utm_campaign", state.utm.utm_campaign);
+      fd.append("course_days", String(payload.courseDays));
+
+      const resp = await fetch("/api/orders", { method: "POST", body: fd });
+      const data = await resp.json();
+      if (!resp.ok) {
+        showToast(data.detail || "Please valid details check karein.");
+        return;
+      }
+
+      recordOrderLocal(payload.summaryTitle, payload.text, payload.customer, data.order.order_code);
+      state.cart = [];
+      saveJson(STORAGE_KEYS.cart, state.cart);
+      syncCartUI();
+      showSuccessModal({
+        code: `Order ID: ${data.order.order_code}`,
+        desc: `Aapka order (${payload.summaryTitle}) store par save ho gaya hai! Delivery staff jald hi ${payload.customer.phone} par call karega.`,
+        refillDueDate: data.order.refill_due_date,
+        whatsappUrl: data.whatsappUrl
+      });
+    } catch (_) {
+      openWhatsAppWithOrder(payload);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function submitRxToBackend() {
+    const payload = buildRxMessage();
+    if (!payload) return;
+
+    if (!IS_HTTP || typeof fetch !== "function") {
+      openWhatsAppWithOrder(payload);
+      closeAllPanels(true);
+      return;
+    }
+
+    const btn = document.getElementById("rx-submit-btn");
+    btn.disabled = true;
+    try {
+      const fd = new FormData();
+      fd.append("customer_name", payload.customer.name);
+      fd.append("phone", payload.customer.phone);
+      fd.append("address", payload.customer.address);
+      fd.append("order_type", "prescription");
+      fd.append("items_json", "[]");
+      fd.append("notes", payload.notes);
+      fd.append("ad_source", state.utm.ad_source);
+      fd.append("utm_campaign", state.utm.utm_campaign);
+      fd.append("course_days", String(payload.courseDays));
+      if (state.rxFile) fd.append("rx_file", state.rxFile);
+
+      const resp = await fetch("/api/orders", { method: "POST", body: fd });
+      const data = await resp.json();
+      if (!resp.ok) {
+        showToast(data.detail || "Valid mobile number aur parcha check karein.");
+        return;
+      }
+
+      recordOrderLocal(payload.summaryTitle, payload.text, payload.customer, data.order.order_code);
+      clearRxFile();
+      showSuccessModal({
+        code: `Order ID: ${data.order.order_code}`,
+        desc: "Aapka prescription (parcha) store par safely save ho gaya hai! Hamare pharmacist rate confirm karke jald call karenge.",
+        refillDueDate: data.order.refill_due_date,
+        whatsappUrl: data.whatsappUrl
+      });
+    } catch (_) {
+      openWhatsAppWithOrder(payload);
+      closeAllPanels(true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function submitCallbackLead() {
+    const name = document.getElementById("cb-name").value.trim();
+    const phone = document.getElementById("cb-phone").value.trim();
+    const address = document.getElementById("cb-address").value.trim();
+    const monthly = document.getElementById("cb-monthly").checked;
+
+    if (!IS_HTTP || typeof fetch !== "function") {
+      const cleanWa = String(cfg.whatsappNumber).replace(/[^\d]/g, "");
+      const txt = `Call Back Request — ${cfg.storeName}\nName: ${name}\nPhone: ${phone}\nArea: ${address}`;
+      window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(txt)}`, "_blank", "noopener");
+      return;
+    }
+
+    const btn = document.getElementById("cb-submit-btn");
+    btn.disabled = true;
+    try {
+      const resp = await fetch("/api/leads/callback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer_name: name,
+          phone,
+          address,
+          course_days: monthly ? 30 : 0,
+          ad_source: state.utm.ad_source,
+          utm_campaign: state.utm.utm_campaign
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        showToast(data.detail || "Valid 10-digit mobile number daalein.");
+        return;
+      }
+
+      recordOrderLocal("Quick Callback Request", `Callback for ${name} (${phone})`, { name, phone, address }, data.order.order_code);
+      document.getElementById("cb-monthly").checked = false;
+      const cleanWa = String(cfg.whatsappNumber).replace(/[^\d]/g, "");
+      const waMsg = encodeURIComponent(`Namaste ${cfg.storeName}! Maine callback request (${data.order.order_code}) bheji hai.`);
+      showSuccessModal({
+        code: `Callback ID: ${data.order.order_code}`,
+        desc: `Dhanyawad ${name} ji! Store se 10 minute me ${phone} par call aayega.`,
+        refillDueDate: data.order.refill_due_date,
+        whatsappUrl: `https://wa.me/${cleanWa}?text=${waMsg}`
+      });
+    } catch (_) {
+      showToast("Network issue — please direct WhatsApp button use karein.");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function copyOrderText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast("Order details copy ho gayi!");
+        return;
+      }
+    } catch (_) {
+      // Fallback
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    showToast("Order details copy ho gayi!");
+  }
+
+  function renderOrdersHistory() {
+    const body = document.getElementById("orders-list-body");
+    body.innerHTML = "";
+
+    if (!state.orders || state.orders.length === 0) {
+      const empty = el("div", "empty-state");
+      empty.appendChild(el("strong", "", "Abhi tak koi order place nahi hua hai."));
+      const p = el("p", "", "Jab aap medicine, parcha, ya callback order bhejenge, to uski history yahan save ho jayegi.");
+      p.style.fontSize = "0.82rem";
+      p.style.color = "#475569";
+      empty.appendChild(p);
+      body.appendChild(empty);
+      return;
+    }
+
+    state.orders.forEach((ord) => {
+      const card = el("div", "order-history-card");
+      const top = el("div", "", `${ord.id} • ${ord.date}`);
+      top.style.fontSize = "0.74rem";
+      top.style.color = "#64748b";
+      const title = el("strong", "", ord.summary);
+      const btn = el("button", "btn btn-whatsapp", "Re-order on WhatsApp");
+      btn.type = "button";
+      btn.addEventListener("click", () => {
+        const cleanWa = String(cfg.whatsappNumber).replace(/[^\d]/g, "");
+        window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(ord.message)}`, "_blank", "noopener");
+      });
+      card.append(top, title, btn);
+      body.appendChild(card);
+    });
+  }
+
+  function handleRxFile(file) {
+    if (!file) return;
+    const isImage = file.type.startsWith("image/");
+    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+
+    if (!isImage && !isPdf) {
+      showToast("Sirf JPG/PNG image ya PDF file upload karein.");
+      return;
+    }
+    if (file.size > MAX_RX_SIZE_BYTES) {
+      showToast("File size 10 MB se kam hona chahiye.");
+      return;
+    }
+
+    if (state.rxPreviewUrl) {
+      URL.revokeObjectURL(state.rxPreviewUrl);
+      state.rxPreviewUrl = null;
+    }
+
+    state.rxFile = file;
+    const previewBox = document.getElementById("rx-preview-box");
+    const imgEl = document.getElementById("rx-preview-img");
+    const pdfEl = document.getElementById("rx-pdf-badge");
+
+    document.getElementById("rx-file-name").textContent = file.name;
+    document.getElementById("rx-file-size").textContent = `${(file.size / 1024).toFixed(1)} KB`;
+    previewBox.classList.remove("hidden");
+
+    if (isImage) {
+      state.rxPreviewUrl = URL.createObjectURL(file);
+      imgEl.src = state.rxPreviewUrl;
+      imgEl.classList.remove("hidden");
+      pdfEl.classList.add("hidden");
+    } else {
+      imgEl.classList.add("hidden");
+      pdfEl.classList.remove("hidden");
+    }
+  }
+
+  function clearRxFile() {
+    if (state.rxPreviewUrl) {
+      URL.revokeObjectURL(state.rxPreviewUrl);
+      state.rxPreviewUrl = null;
+    }
+    state.rxFile = null;
+    document.getElementById("rx-file-input").value = "";
+    document.getElementById("rx-preview-box").classList.add("hidden");
+  }
+
+  function bindEvents() {
+    const searchInput = document.getElementById("search-input");
+    const clearSearchBtn = document.getElementById("clear-search-btn");
+
+    searchInput.addEventListener("input", () => {
+      state.searchQuery = searchInput.value;
+      clearSearchBtn.classList.toggle("hidden", !state.searchQuery);
+      renderMedicines();
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      state.searchQuery = "";
+      clearSearchBtn.classList.add("hidden");
+      renderMedicines();
+      searchInput.focus();
+    });
+
+    document.getElementById("banner-cta-btn").addEventListener("click", () => {
+      state.selectedCategory = cfg.promoBanner.targetCategory;
+      renderCategories();
+      renderMedicines();
+      document.getElementById("catalog").scrollIntoView({ behavior: "smooth" });
+    });
+
+    const resetCat = () => {
+      state.selectedCategory = "All";
+      renderCategories();
+      renderMedicines();
+    };
+    document.getElementById("reset-cat-btn").addEventListener("click", resetCat);
+    document.getElementById("clear-filter-btn").addEventListener("click", resetCat);
+
+    document.getElementById("open-cart-btn").addEventListener("click", openCartDrawer);
+    document.getElementById("open-profile-btn").addEventListener("click", () => openModal("profile-modal"));
+    document.getElementById("desktop-orders-btn").addEventListener("click", () => openModal("orders-modal"));
+    document.getElementById("hero-upload-btn").addEventListener("click", () => openModal("rx-modal"));
+
+    document.getElementById("backdrop").addEventListener("click", () => closeAllPanels(true));
+    document.querySelectorAll("[data-close-panel]").forEach((btn) => {
+      btn.addEventListener("click", () => closeAllPanels(true));
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAllPanels(true);
+    });
+
+    // Quick Callback form
+    document.getElementById("callback-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitCallbackLead();
+    });
+
+    // Cart Checkout buttons
+    document.getElementById("cart-submit-btn").addEventListener("click", submitCartToBackend);
+    document.getElementById("cart-whatsapp-btn").addEventListener("click", () => {
+      const payload = buildCartMessage();
+      if (payload) openWhatsAppWithOrder(payload);
+    });
+    document.getElementById("cart-copy-btn").addEventListener("click", () => {
+      const payload = buildCartMessage();
+      if (payload) copyOrderText(payload.text);
+    });
+
+    // Prescription Upload & Form
+    const dropzone = document.getElementById("rx-dropzone");
+    const rxInput = document.getElementById("rx-file-input");
+
+    rxInput.addEventListener("change", (e) => handleRxFile(e.target.files[0]));
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("drag-over");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag-over"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("drag-over");
+      if (e.dataTransfer.files[0]) handleRxFile(e.dataTransfer.files[0]);
+    });
+    document.getElementById("rx-remove-file").addEventListener("click", clearRxFile);
+
+    document.getElementById("rx-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitRxToBackend();
+    });
+    document.getElementById("rx-copy-btn").addEventListener("click", () => {
+      const payload = buildRxMessage();
+      if (payload) copyOrderText(payload.text);
+    });
+
+    document.getElementById("profile-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.profile = {
+        name: document.getElementById("prof-name").value.trim(),
+        phone: document.getElementById("prof-phone").value.trim(),
+        address: document.getElementById("prof-address").value.trim()
+      };
+      saveJson(STORAGE_KEYS.profile, state.profile);
+      prefillFormsFromProfile();
+      closeAllPanels(true);
+      showToast("Customer details save ho gayi!");
+    });
+
+    document.getElementById("load-map-btn").addEventListener("click", () => {
+      const mapCard = document.getElementById("map-card");
+      mapCard.innerHTML = "";
+      const iframe = document.createElement("iframe");
+      iframe.title = `${cfg.storeName} Google Map`;
+      iframe.loading = "lazy";
+      iframe.src = `https://www.google.com/maps?q=${encodeURIComponent(cfg.maps.embedQuery)}&output=embed`;
+      mapCard.appendChild(iframe);
+    });
+
+    const navTabs = document.querySelectorAll(".bottom-tab");
+    navTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const target = tab.dataset.nav;
+        navTabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+
+        if (target === "home") {
+          closeAllPanels(false);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (target === "categories") {
+          closeAllPanels(false);
+          document.getElementById("categories").scrollIntoView({ behavior: "smooth" });
+        } else if (target === "upload") {
+          openModal("rx-modal");
+        } else if (target === "orders") {
+          openModal("orders-modal");
+        } else if (target === "offers") {
+          closeAllPanels(false);
+          document.getElementById("offers").scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    });
+  }
+
+  hydrateStoreMeta();
+  renderCategories();
+  renderMedicines();
+  renderOffers();
+  renderCart();
+  bindEvents();
+  trackAdVisitOnce();
+  syncFromServer();
+})();

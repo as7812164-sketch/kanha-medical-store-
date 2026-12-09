@@ -1,0 +1,180 @@
+"""Backend API, Security, Upload, and Day-28 Refill Engine Tests."""
+from __future__ import annotations
+
+import json
+import sys
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import app_config
+import db
+import server
+
+
+@pytest.fixture()
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    test_db = tmp_path / "test_kanha.db"
+    test_uploads = tmp_path / "uploads"
+    monkeypatch.setattr(app_config, "DB_PATH", test_db)
+    monkeypatch.setattr(app_config, "UPLOAD_DIR", test_uploads)
+    monkeypatch.setattr(app_config, "ADMIN_PIN", "4310")
+    monkeypatch.setattr(app_config, "SESSION_SECRET", "test-secret-key-for-pytest")
+    server._FAILED_LOGINS.clear()
+
+    with TestClient(server.app) as c:
+        yield c
+
+
+def test_store_info_and_health(client: TestClient):
+    r_health = client.get("/api/health")
+    assert r_health.status_code == 200
+    assert r_health.json()["ok"] is True
+
+    r_info = client.get("/api/store-info")
+    assert r_info.status_code == 200
+    data = r_info.json()
+    assert "Near Dhruv Value Automobiles" in data["store"]["address"]
+    assert data["store"]["whatsappNumber"] == "918687764310"
+    assert data["store"]["delivery"]["radiusKm"] == 10
+    assert data["store"]["delivery"]["fee"] == 0
+    assert len(data["categories"]) == 9
+    assert len(data["medicines"]) == 23
+
+
+def test_callback_lead_with_instagram_utm(client: TestClient):
+    client.post("/api/track-visit", json={"ad_source": "instagram", "utm_campaign": "gkp_10km"})
+    resp = client.post(
+        "/api/leads/callback",
+        json={
+            "customer_name": "Rohan Verma",
+            "phone": "+91 98765 00112",
+            "address": "Rapti Nagar Phase 4",
+            "course_days": 30,
+            "ad_source": "instagram",
+            "utm_campaign": "gkp_10km",
+        },
+    )
+    assert resp.status_code == 200
+    order = resp.json()["order"]
+    assert order["phone"] == "9876500112"
+    assert order["ad_source"] == "instagram"
+    assert order["refill_status"] == "scheduled"
+    expected_due = (db.now_ist() + timedelta(days=28)).strftime("%Y-%m-%d")
+    assert order["refill_due_date"] == expected_due
+
+
+def test_cart_order_server_price_integrity_and_day28(client: TestClient):
+    resp = client.post(
+        "/api/orders",
+        data={
+            "customer_name": "Suman Devi",
+            "phone": "9988776655",
+            "address": "Sports College Road",
+            "order_type": "cart",
+            "items_json": json.dumps([{"id": "med-dolo-650", "qty": 2, "price": 1}]),  # spoofed client price ignored
+            "course_days": "30",
+            "ad_source": "google",
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["order"]["subtotal"] == 60.0  # Dolo 650 is ₹30 x 2
+    assert body["order"]["delivery_fee"] == 0.0
+    assert body["order"]["total"] == 60.0
+    assert body["order"]["ad_source"] == "google"
+    assert body["order"]["refill_status"] == "scheduled"
+    assert "918687764310" in body["whatsappUrl"]
+
+
+def test_prescription_upload_security_and_protected_access(client: TestClient):
+    # Spoofed executable disguised as .jpg must fail magic-byte validation
+    bad = client.post(
+        "/api/orders",
+        data={"customer_name": "Test User", "phone": "9123456789", "address": "Gkp", "order_type": "prescription"},
+        files={"rx_file": ("fake.jpg", b"<script>alert(1)</script>", "image/jpeg")},
+    )
+    assert bad.status_code == 400
+
+    # Valid minimal PNG signature succeeds
+    png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+    ok = client.post(
+        "/api/orders",
+        data={"customer_name": "Amit Tiwari", "phone": "9123456789", "address": "Medical Road", "order_type": "prescription"},
+        files={"rx_file": ("parcha.png", png_bytes, "image/png")},
+    )
+    assert ok.status_code == 200
+    rx_name = ok.json()["order"]["rx_filename"]
+    assert rx_name.startswith("rx_") and rx_name.endswith(".png")
+
+    # Unauthenticated access to private upload must return 401
+    unauth = client.get(f"/api/admin/uploads/{rx_name}")
+    assert unauth.status_code == 401
+
+    # Wrong PIN fails, right PIN unlocks upload viewing
+    assert client.post("/api/admin/login", json={"pin": "0000"}).status_code == 401
+    assert client.post("/api/admin/login", json={"pin": "4310"}).status_code == 200
+    authed_file = client.get(f"/api/admin/uploads/{rx_name}")
+    assert authed_file.status_code == 200
+    assert authed_file.content == png_bytes
+
+
+def test_admin_walkin_day28_queue_and_medicine_crud(client: TestClient):
+    assert client.post("/api/admin/login", json={"pin": "4310"}).status_code == 200
+
+    # Add walk-in counter customer with 30-day course
+    wi = client.post(
+        "/api/admin/walkin",
+        json={
+            "customer_name": "Rajesh Gupta",
+            "phone": "9839011223",
+            "address": "Counter Walk-In",
+            "medicines_note": "Telma 40 + Glycomet 500",
+            "total": 450,
+            "course_days": 30,
+        },
+    )
+    assert wi.status_code == 200
+    order_id = wi.json()["order"]["id"]
+
+    # Backdate refill_due_date to today IST so it appears in Due Today queue immediately
+    conn = db.get_conn()
+    try:
+        conn.execute("UPDATE orders SET refill_due_date = ? WHERE id = ?", (db.today_ist_str(), order_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+    dash = client.get("/api/admin/dashboard").json()
+    assert dash["stats"]["dueRefillsNow"] == 1
+    assert dash["refills"][0]["urgency"] == "due_today"
+    assert dash["refills"][0]["customerName"] == "Rajesh Gupta"
+
+    # Mark refill completed
+    patch = client.patch(f"/api/admin/orders/{order_id}", json={"refill_status": "completed"})
+    assert patch.status_code == 200
+    assert patch.json()["order"]["refillStatus"] == "completed"
+
+    # Add new medicine from admin
+    med_resp = client.post(
+        "/api/admin/medicines",
+        json={
+            "name": "Concor 5 Tablet",
+            "composition": "Bisoprolol 5 mg",
+            "brand": "Merck",
+            "category": "Senior Care",
+            "pack": "Strip of 10",
+            "mrp": 110,
+            "price": 95,
+            "rx": True,
+            "in_stock": True,
+        },
+    )
+    assert med_resp.status_code == 200
+    store_meds = client.get("/api/store-info").json()["medicines"]
+    assert any(m["name"] == "Concor 5 Tablet" for m in store_meds)

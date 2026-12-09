@@ -1,0 +1,565 @@
+"""SQLite data layer and 28-day refill engine for Kanha Medical Store."""
+from __future__ import annotations
+
+import json
+import re
+import secrets
+import sqlite3
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import app_config
+
+
+def now_ist() -> datetime:
+    return datetime.now(app_config.IST)
+
+
+def iso_now() -> str:
+    return now_ist().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def today_ist_str() -> str:
+    return now_ist().strftime("%Y-%m-%d")
+
+
+def normalize_phone(phone: str) -> str:
+    digits = re.sub(r"\D+", "", phone or "")
+    if len(digits) > 10 and digits.startswith("91"):
+        digits = digits[-10:]
+    elif len(digits) > 10 and digits.startswith("0"):
+        digits = digits[-10:]
+    return digits
+
+
+def compute_refill_due_date(course_days: int, start_dt: datetime | None = None) -> tuple[str | None, str]:
+    """Return (YYYY-MM-DD, refill_status). For 30-day courses, alerts on Day 28."""
+    if course_days <= 0:
+        return None, "none"
+    base = start_dt or now_ist()
+    offset_days = app_config.STORE_META["refillReminderDays"] if course_days == 30 else max(1, course_days - 2)
+    due = (base + timedelta(days=offset_days)).strftime("%Y-%m-%d")
+    return due, "scheduled"
+
+
+def get_conn(db_path: Path | None = None) -> sqlite3.Connection:
+    target = db_path or app_config.DB_PATH
+    target.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(target), check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA foreign_keys=ON;")
+    return conn
+
+
+def init_db(db_path: Path | None = None) -> None:
+    conn = get_conn(db_path)
+    try:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS medicines (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                composition TEXT NOT NULL DEFAULT '',
+                brand TEXT NOT NULL DEFAULT '',
+                category TEXT NOT NULL,
+                pack TEXT NOT NULL DEFAULT '',
+                mrp REAL NOT NULL,
+                price REAL NOT NULL,
+                rx INTEGER NOT NULL DEFAULT 0,
+                in_stock INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS customers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                phone TEXT NOT NULL UNIQUE,
+                address TEXT NOT NULL DEFAULT '',
+                source TEXT NOT NULL DEFAULT 'direct',
+                notes TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS orders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_code TEXT NOT NULL UNIQUE,
+                customer_id INTEGER NOT NULL,
+                customer_name TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                address TEXT NOT NULL DEFAULT '',
+                order_type TEXT NOT NULL,
+                items_json TEXT NOT NULL DEFAULT '[]',
+                subtotal REAL NOT NULL DEFAULT 0,
+                delivery_fee REAL NOT NULL DEFAULT 0,
+                total REAL NOT NULL DEFAULT 0,
+                payment_method TEXT NOT NULL DEFAULT 'UPI / Cash on Delivery',
+                rx_filename TEXT NOT NULL DEFAULT '',
+                notes TEXT NOT NULL DEFAULT '',
+                ad_source TEXT NOT NULL DEFAULT 'direct',
+                utm_campaign TEXT NOT NULL DEFAULT '',
+                course_days INTEGER NOT NULL DEFAULT 0,
+                refill_due_date TEXT,
+                refill_status TEXT NOT NULL DEFAULT 'none',
+                order_status TEXT NOT NULL DEFAULT 'new',
+                last_reminded_date TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(customer_id) REFERENCES customers(id)
+            );
+
+            CREATE TABLE IF NOT EXISTS ad_visits (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ad_source TEXT NOT NULL,
+                utm_campaign TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_orders_refill ON orders(refill_status, refill_due_date);
+            CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
+            """
+        )
+
+        # Seed initial medicines only when empty
+        count = conn.execute("SELECT COUNT(*) FROM medicines").fetchone()[0]
+        if count == 0:
+            now = iso_now()
+            conn.executemany(
+                """
+                INSERT INTO medicines (id, name, composition, brand, category, pack, mrp, price, rx, in_stock, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                """,
+                [(*m, now) for m in app_config.SEED_MEDICINES],
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def list_medicines(only_in_stock: bool = False, db_path: Path | None = None) -> list[dict[str, Any]]:
+    conn = get_conn(db_path)
+    try:
+        sql = "SELECT * FROM medicines"
+        if only_in_stock:
+            sql += " WHERE in_stock = 1"
+        sql += " ORDER BY rowid ASC"
+        rows = conn.execute(sql).fetchall()
+        return [
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "composition": r["composition"],
+                "brand": r["brand"],
+                "category": r["category"],
+                "pack": r["pack"],
+                "mrp": float(r["mrp"]),
+                "price": float(r["price"]),
+                "rx": bool(r["rx"]),
+                "inStock": bool(r["in_stock"]),
+            }
+            for r in rows
+        ]
+    finally:
+        conn.close()
+
+
+def upsert_customer(
+    conn: sqlite3.Connection,
+    name: str,
+    phone: str,
+    address: str,
+    source: str,
+) -> int:
+    norm_phone = normalize_phone(phone) or phone.strip()
+    now = iso_now()
+    existing = conn.execute("SELECT id, address, source FROM customers WHERE phone = ?", (norm_phone,)).fetchone()
+    if existing:
+        next_addr = address.strip() or existing["address"]
+        conn.execute(
+            "UPDATE customers SET name = ?, address = ?, updated_at = ? WHERE id = ?",
+            (name.strip(), next_addr, now, existing["id"]),
+        )
+        return int(existing["id"])
+
+    cur = conn.execute(
+        """
+        INSERT INTO customers (name, phone, address, source, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (name.strip(), norm_phone, address.strip(), source or "direct", now, now),
+    )
+    return int(cur.lastrowid)
+
+
+def create_order_record(
+    *,
+    customer_name: str,
+    phone: str,
+    address: str,
+    order_type: str,
+    items: list[dict[str, Any]],
+    payment_method: str = "UPI / Cash on Delivery",
+    rx_filename: str = "",
+    notes: str = "",
+    ad_source: str = "direct",
+    utm_campaign: str = "",
+    course_days: int = 0,
+    manual_total: float | None = None,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    conn = get_conn(db_path)
+    try:
+        clean_source = (ad_source or "direct").strip().lower()[:40]
+        customer_id = upsert_customer(conn, customer_name, phone, address, clean_source)
+        norm_phone = normalize_phone(phone) or phone.strip()
+
+        # Recompute cart prices strictly from SQLite medicines table
+        verified_items: list[dict[str, Any]] = []
+        subtotal = 0.0
+        if items and order_type == "cart":
+            med_ids = [str(i.get("id", "")) for i in items if i.get("id")]
+            med_map: dict[str, sqlite3.Row] = {}
+            if med_ids:
+                placeholders = ",".join("?" for _ in med_ids)
+                for row in conn.execute(f"SELECT * FROM medicines WHERE id IN ({placeholders})", med_ids):
+                    med_map[row["id"]] = row
+
+            for raw in items:
+                med = med_map.get(str(raw.get("id", "")))
+                qty = max(0, int(raw.get("qty") or 0))
+                if not med or qty <= 0:
+                    continue
+                line_total = round(float(med["price"]) * qty, 2)
+                subtotal += line_total
+                verified_items.append(
+                    {
+                        "id": med["id"],
+                        "name": med["name"],
+                        "pack": med["pack"],
+                        "price": float(med["price"]),
+                        "qty": qty,
+                        "rx": bool(med["rx"]),
+                        "lineTotal": line_total,
+                    }
+                )
+        elif items:
+            verified_items = items
+
+        delivery_cfg = app_config.STORE_META["delivery"]
+        if manual_total is not None:
+            subtotal = round(float(manual_total), 2)
+            delivery_fee = 0.0
+            total = subtotal
+        else:
+            free_above = float(delivery_cfg["freeAbove"])
+            fee = float(delivery_cfg["fee"])
+            delivery_fee = 0.0 if (subtotal == 0 or subtotal >= free_above) else fee
+            total = round(subtotal + delivery_fee, 2)
+
+        due_date, refill_status = compute_refill_due_date(course_days)
+        order_code = f"KMS-{secrets.token_hex(3).upper()}"
+        now = iso_now()
+
+        cur = conn.execute(
+            """
+            INSERT INTO orders (
+                order_code, customer_id, customer_name, phone, address, order_type,
+                items_json, subtotal, delivery_fee, total, payment_method, rx_filename,
+                notes, ad_source, utm_campaign, course_days, refill_due_date,
+                refill_status, order_status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                order_code,
+                customer_id,
+                customer_name.strip(),
+                norm_phone,
+                address.strip(),
+                order_type,
+                json.dumps(verified_items),
+                subtotal,
+                delivery_fee,
+                total,
+                payment_method.strip() or "UPI / Cash on Delivery",
+                rx_filename,
+                notes.strip(),
+                clean_source,
+                (utm_campaign or "").strip()[:80],
+                int(course_days),
+                due_date,
+                refill_status,
+                "delivered" if order_type == "walkin" else "new",
+                now,
+            ),
+        )
+        conn.commit()
+        return {
+            "id": int(cur.lastrowid),
+            "order_code": order_code,
+            "customer_name": customer_name.strip(),
+            "phone": norm_phone,
+            "address": address.strip(),
+            "order_type": order_type,
+            "items": verified_items,
+            "subtotal": subtotal,
+            "delivery_fee": delivery_fee,
+            "total": total,
+            "rx_filename": rx_filename,
+            "ad_source": clean_source,
+            "course_days": int(course_days),
+            "refill_due_date": due_date,
+            "refill_status": refill_status,
+            "created_at": now,
+        }
+    finally:
+        conn.close()
+
+
+def record_ad_visit(ad_source: str, utm_campaign: str = "", db_path: Path | None = None) -> None:
+    conn = get_conn(db_path)
+    try:
+        conn.execute(
+            "INSERT INTO ad_visits (ad_source, utm_campaign, created_at) VALUES (?, ?, ?)",
+            ((ad_source or "direct").strip().lower()[:40], (utm_campaign or "").strip()[:80], iso_now()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_due_refills(within_days: int = 3, db_path: Path | None = None) -> list[dict[str, Any]]:
+    """Return scheduled/reminded orders due today, overdue, or within `within_days`."""
+    conn = get_conn(db_path)
+    try:
+        cutoff = (now_ist() + timedelta(days=within_days)).strftime("%Y-%m-%d")
+        today = today_ist_str()
+        rows = conn.execute(
+            """
+            SELECT * FROM orders
+            WHERE refill_status IN ('scheduled', 'reminded')
+              AND refill_due_date IS NOT NULL
+              AND refill_due_date <= ?
+              AND order_status != 'cancelled'
+            ORDER BY refill_due_date ASC, id DESC
+            """,
+            (cutoff,),
+        ).fetchall()
+
+        results = []
+        for r in rows:
+            due = r["refill_due_date"]
+            if due < today:
+                urgency = "overdue"
+            elif due == today:
+                urgency = "due_today"
+            else:
+                urgency = "upcoming"
+            results.append(_row_to_order_dict(r, urgency=urgency))
+        return results
+    finally:
+        conn.close()
+
+
+def mark_refills_notified_today(order_ids: list[int], db_path: Path | None = None) -> None:
+    if not order_ids:
+        return
+    conn = get_conn(db_path)
+    try:
+        today = today_ist_str()
+        placeholders = ",".join("?" for _ in order_ids)
+        conn.execute(
+            f"UPDATE orders SET last_reminded_date = ? WHERE id IN ({placeholders})",
+            [today, *order_ids],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_dashboard_data(db_path: Path | None = None) -> dict[str, Any]:
+    conn = get_conn(db_path)
+    try:
+        today = today_ist_str()
+        today_orders = conn.execute(
+            "SELECT COUNT(*) FROM orders WHERE substr(created_at, 1, 10) = ?", (today,)
+        ).fetchone()[0]
+        new_orders = conn.execute(
+            "SELECT COUNT(*) FROM orders WHERE order_status = 'new'"
+        ).fetchone()[0]
+        total_customers = conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0]
+
+        orders_rows = conn.execute(
+            "SELECT * FROM orders ORDER BY id DESC LIMIT 100"
+        ).fetchall()
+        customers_rows = conn.execute(
+            """
+            SELECT c.*,
+                   COUNT(o.id) AS order_count,
+                   MAX(o.created_at) AS last_order_at
+            FROM customers c
+            LEFT JOIN orders o ON o.customer_id = c.id
+            GROUP BY c.id
+            ORDER BY c.id DESC
+            LIMIT 200
+            """
+        ).fetchall()
+
+        ad_orders = {
+            r["ad_source"]: r["cnt"]
+            for r in conn.execute("SELECT ad_source, COUNT(*) AS cnt FROM orders GROUP BY ad_source").fetchall()
+        }
+        ad_visits = {
+            r["ad_source"]: r["cnt"]
+            for r in conn.execute("SELECT ad_source, COUNT(*) AS cnt FROM ad_visits GROUP BY ad_source").fetchall()
+        }
+
+        refills = get_due_refills(within_days=3, db_path=db_path)
+        due_now_count = sum(1 for r in refills if r["urgency"] in ("overdue", "due_today"))
+
+        return {
+            "stats": {
+                "todayOrders": int(today_orders),
+                "newOrders": int(new_orders),
+                "dueRefillsNow": int(due_now_count),
+                "totalCustomers": int(total_customers),
+                "adOrders": ad_orders,
+                "adVisits": ad_visits,
+            },
+            "orders": [_row_to_order_dict(r) for r in orders_rows],
+            "refills": refills,
+            "customers": [dict(r) for r in customers_rows],
+            "medicines": list_medicines(only_in_stock=False, db_path=db_path),
+            "todayIst": today,
+        }
+    finally:
+        conn.close()
+
+
+def update_order_fields(
+    order_id: int,
+    *,
+    order_status: str | None = None,
+    refill_status: str | None = None,
+    course_days: int | None = None,
+    db_path: Path | None = None,
+) -> dict[str, Any] | None:
+    conn = get_conn(db_path)
+    try:
+        row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+        if not row:
+            return None
+
+        updates: list[str] = []
+        params: list[Any] = []
+
+        if order_status is not None:
+            updates.append("order_status = ?")
+            params.append(order_status)
+
+        if course_days is not None:
+            base_dt = datetime.strptime(row["created_at"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=app_config.IST)
+            due_date, auto_refill_status = compute_refill_due_date(course_days, start_dt=base_dt)
+            updates.extend(["course_days = ?", "refill_due_date = ?", "refill_status = ?"])
+            params.extend([course_days, due_date, auto_refill_status])
+        elif refill_status is not None:
+            updates.append("refill_status = ?")
+            params.append(refill_status)
+
+        if updates:
+            params.append(order_id)
+            conn.execute(f"UPDATE orders SET {', '.join(updates)} WHERE id = ?", params)
+            conn.commit()
+
+        updated = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+        return _row_to_order_dict(updated)
+    finally:
+        conn.close()
+
+
+def upsert_medicine(
+    *,
+    med_id: str | None,
+    name: str,
+    composition: str,
+    brand: str,
+    category: str,
+    pack: str,
+    mrp: float,
+    price: float,
+    rx: bool,
+    in_stock: bool,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    conn = get_conn(db_path)
+    try:
+        target_id = med_id or f"med-{re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')[:24]}-{secrets.token_hex(2)}"
+        existing = conn.execute("SELECT id FROM medicines WHERE id = ?", (target_id,)).fetchone()
+        if existing:
+            conn.execute(
+                """
+                UPDATE medicines
+                SET name = ?, composition = ?, brand = ?, category = ?, pack = ?,
+                    mrp = ?, price = ?, rx = ?, in_stock = ?
+                WHERE id = ?
+                """,
+                (name.strip(), composition.strip(), brand.strip(), category.strip(), pack.strip(),
+                 float(mrp), float(price), int(rx), int(in_stock), target_id),
+            )
+        else:
+            conn.execute(
+                """
+                INSERT INTO medicines (id, name, composition, brand, category, pack, mrp, price, rx, in_stock, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (target_id, name.strip(), composition.strip(), brand.strip(), category.strip(), pack.strip(),
+                 float(mrp), float(price), int(rx), int(in_stock), iso_now()),
+            )
+        conn.commit()
+        row = conn.execute("SELECT * FROM medicines WHERE id = ?", (target_id,)).fetchone()
+        return {
+            "id": row["id"],
+            "name": row["name"],
+            "composition": row["composition"],
+            "brand": row["brand"],
+            "category": row["category"],
+            "pack": row["pack"],
+            "mrp": float(row["mrp"]),
+            "price": float(row["price"]),
+            "rx": bool(row["rx"]),
+            "inStock": bool(row["in_stock"]),
+        }
+    finally:
+        conn.close()
+
+
+def _row_to_order_dict(r: sqlite3.Row, urgency: str = "") -> dict[str, Any]:
+    try:
+        items = json.loads(r["items_json"] or "[]")
+    except ValueError:
+        items = []
+    return {
+        "id": int(r["id"]),
+        "orderCode": r["order_code"],
+        "customerId": int(r["customer_id"]),
+        "customerName": r["customer_name"],
+        "phone": r["phone"],
+        "address": r["address"],
+        "orderType": r["order_type"],
+        "items": items,
+        "subtotal": float(r["subtotal"]),
+        "deliveryFee": float(r["delivery_fee"]),
+        "total": float(r["total"]),
+        "paymentMethod": r["payment_method"],
+        "rxFilename": r["rx_filename"],
+        "notes": r["notes"],
+        "adSource": r["ad_source"],
+        "utmCampaign": r["utm_campaign"],
+        "courseDays": int(r["course_days"]),
+        "refillDueDate": r["refill_due_date"],
+        "refillStatus": r["refill_status"],
+        "orderStatus": r["order_status"],
+        "lastRemindedDate": r["last_reminded_date"],
+        "createdAt": r["created_at"],
+        "urgency": urgency,
+    }

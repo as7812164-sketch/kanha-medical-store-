@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kanha Medical Store — Sports College Road, Near Dhruv Value Automobiles, Gorakhpur</title>
+  <meta name="description" content="Kanha Medical Store, Sports College Road, Near Dhruv Value Automobiles, Gorakhpur: Free Home Delivery (10 KM), Parcha Upload &amp; 28-Day Monthly Refill Service (+91 86877 64310).">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%2300897B'/%3E%3Cpath d='M15 8h6v7h7v6h-7v7h-6v-7H8v-6h7V8z' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/store-config.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+
+  <!-- 1. TOP PHARMACY HEADER + INTEGRATED SEARCH -->
+  <header class="app-header">
+    <div class="container">
+      <div class="header-top">
+        <a href="#top" class="brand" aria-label="Kanha Medical Store Home">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+              <path d="M14 5C14 3.89543 14.8954 3 16 3H20C21.1046 3 22 3.89543 22 5V14H31C32.1046 14 33 14.8954 33 16V20C33 21.1046 32.1046 22 31 22H22V31C22 32.1046 21.1046 33 20 33H16C14.8954 33 14 32.1046 14 31V22H5C3.89543 22 3 21.1046 3 20V16C3 14.8954 3.89543 14 5 14H14V5Z" fill="#FFFFFF"/>
+              <path d="M16.5 11.5H19.5V16.5H24.5V19.5H19.5V24.5H16.5V19.5H11.5V16.5H16.5V11.5Z" fill="#00897B"/>
+            </svg>
+          </div>
+          <span class="brand-name" id="header-store-name">Kanha Medical Store</span>
+        </a>
+
+        <nav class="desktop-nav" aria-label="Main navigation">
+          <a href="#categories">Categories</a>
+          <a href="#catalog">Medicines</a>
+          <a href="#offers">Offers</a>
+          <a href="#location">Store &amp; Map</a>
+          <button type="button" class="desktop-nav-btn" id="desktop-orders-btn">My Orders</button>
+        </nav>
+
+        <div class="header-icons">
+          <div class="header-status" id="store-status-pill" title="Store Opening Status">
+            <span class="status-dot" id="store-status-dot"></span>
+            <span id="store-status-text">Open</span>
+          </div>
+
+          <button type="button" class="header-icon-btn" id="open-profile-btn" aria-label="Customer Profile &amp; Saved Address" title="My Address &amp; Details">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+          </button>
+
+          <button type="button" class="header-icon-btn" id="open-cart-btn" aria-label="Open Medicine Cart" title="Medicine Cart">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="21" r="1"/>
+              <circle cx="20" cy="21" r="1"/>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+            </svg>
+            <span class="cart-badge" id="cart-badge">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-search-wrap">
+        <svg class="header-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input
+          type="search"
+          id="search-input"
+          class="header-search-input"
+          placeholder="Search Medicines, Healthcare Products..."
+          aria-label="Search Medicines and Healthcare Products"
+        >
+        <button type="button" id="clear-search-btn" class="clear-search-btn hidden" aria-label="Clear search">&times;</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container main-content">
+
+    <!-- 2. HERO PROMO BANNER + DUAL ACTION PILLS -->
+    <section class="hero-layout" aria-label="Store Highlights">
+      <div class="promo-banner">
+        <svg class="promo-snowflake" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#E0F2FE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="2" x2="12" y2="22"/>
+          <line x1="2" y1="12" x2="22" y2="12"/>
+          <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+          <line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/>
+        </svg>
+
+        <div class="promo-copy">
+          <h1 id="banner-title">Winter Wellness Collection</h1>
+          <p id="banner-subtitle">Essential Care for the Cold Season</p>
+          <button type="button" class="btn-banner" id="banner-cta-btn">Shop Now</button>
+        </div>
+
+        <div class="promo-art" aria-hidden="true">
+          <!-- Crisp Custom Inline SVG Pharmacy Trio -->
+          <svg width="142" height="96" viewBox="0 0 142 96" fill="none">
+            <!-- Jar (Chyawanprash style) -->
+            <rect x="8" y="16" width="52" height="68" rx="10" fill="#B91C1C"/>
+            <rect x="13" y="10" width="42" height="10" rx="4" fill="#FDE047"/>
+            <rect x="13" y="34" width="42" height="36" rx="5" fill="#FEF3C7"/>
+            <circle cx="34" cy="49" r="10" fill="#EA580C"/>
+            <rect x="18" y="61" width="32" height="4" rx="2" fill="#991B1B"/>
+            <!-- Syrup / Lotion Bottle -->
+            <rect x="65" y="24" width="34" height="60" rx="8" fill="#E0F2FE"/>
+            <rect x="73" y="15" width="18" height="11" rx="3" fill="#0F766E"/>
+            <rect x="70" y="42" width="24" height="28" rx="4" fill="#FFFFFF"/>
+            <rect x="74" y="48" width="16" height="5" rx="2" fill="#0F766E"/>
+            <rect x="74" y="57" width="12" height="4" rx="2" fill="#94A3B8"/>
+            <!-- Relief Cream Tube -->
+            <path d="M106 30H134L130 78H110L106 30Z" fill="#FFFFFF"/>
+            <rect x="113" y="78" width="14" height="7" rx="2" fill="#0F766E"/>
+            <rect x="110" y="38" width="20" height="12" rx="3" fill="#DBEAFE"/>
+            <rect x="113" y="55" width="14" height="4" rx="2" fill="#0F766E"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <button type="button" class="action-pill action-pill-teal" id="hero-upload-btn">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="12" y1="18" x2="12" y2="12"/>
+            <line x1="9" y1="15" x2="15" y2="15"/>
+          </svg>
+          <span>Upload Prescription<small>&amp; Order</small></span>
+        </button>
+
+        <a href="#" target="_blank" rel="noopener" class="action-pill action-pill-whatsapp" id="hero-whatsapp-link">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.03 2C6.5 2 2 6.5 2 12.03c0 1.94.55 3.76 1.52 5.31L2 22l4.8-1.48a10 10 0 0 0 5.23 1.48c5.53 0 10.03-4.5 10.03-10.03C22.06 6.5 17.56 2 12.03 2Zm5.83 14.18c-.25.7-1.42 1.34-1.97 1.41-.51.07-1.15.1-1.86-.12-.44-.14-1-.33-1.71-.64-3.01-1.3-4.97-4.33-5.12-4.53-.15-.2-1.22-1.62-1.22-3.1 0-1.48.77-2.2 1.05-2.5.28-.3.61-.38.81-.38h.59c.19 0 .44-.07.69.53.26.62.88 2.15.96 2.31.08.16.13.34.03.54-.1.2-.15.34-.3.52-.15.18-.32.4-.45.54-.15.15-.3.32-.13.62.17.3.77 1.27 1.66 2.06 1.14 1.02 2.1 1.34 2.41 1.49.3.15.48.13.66-.08.18-.2.76-.88.96-1.18.2-.3.4-.25.67-.15.27.1 1.72.81 2.02.96.3.15.5.22.57.35.07.13.07.75-.18 1.45Z"/>
+          </svg>
+          <span>Order on WhatsApp<small id="hero-phone-text">+91 86877 64310</small></span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 3. SHOP BY CATEGORY (Exact 3x3 Pastel Grid) -->
+    <section id="categories" class="section-block" aria-labelledby="cat-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="cat-heading">Shop by Category</h2>
+        <button type="button" class="section-link-btn" id="reset-cat-btn">View All</button>
+      </div>
+
+      <div class="category-card-shell">
+        <div class="category-grid" id="category-grid">
+          <!-- Populated dynamically from STORE_CONFIG.categories -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 3B. QUICK 10-SECOND CALLBACK & FREE 10 KM DELIVERY LEAD CARD -->
+    <section class="section-block" aria-labelledby="callback-heading">
+      <div class="callback-card">
+        <div class="callback-head">
+          <div>
+            <span class="callback-pill">FREE HOME DELIVERY • 10 KM GORAKHPUR</span>
+            <h2 class="section-title" id="callback-heading">Dawai Chahiye? Turant Call Back Payein</h2>
+            <p class="callback-sub">Naam aur number daalein — 10 minute me store se call aayega aur free home delivery hogi.</p>
+          </div>
+        </div>
+
+        <form id="callback-form" class="callback-form">
+          <input type="text" class="input" id="cb-name" placeholder="Aapka Naam *" required>
+          <input type="tel" class="input" id="cb-phone" placeholder="Mobile / WhatsApp Number *" required>
+          <input type="text" class="input" id="cb-address" placeholder="Area / Mohalla (e.g. Sports College Rd)">
+          <button type="submit" class="btn btn-primary" id="cb-submit-btn">Free Call Back Maangein</button>
+          <label class="checkbox-row full-col">
+            <input type="checkbox" id="cb-monthly">
+            <span>Ye 1-mahine (30 days) ki regular dawai hai — 28ve din refill reminder bhejein</span>
+          </label>
+        </form>
+      </div>
+    </section>
+
+    <!-- 4. MEDICINE & PRODUCT CATALOG -->
+    <section id="catalog" class="section-block" aria-labelledby="catalog-heading">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="catalog-heading">Popular Medicines &amp; Care</h2>
+        </div>
+        <span id="catalog-count" class="med-cat-tag"></span>
+      </div>
+
+      <div class="filter-bar hidden" id="active-filter-bar">
+        <div class="active-filter-chip">
+          <span id="active-filter-label">Category: All</span>
+          <button type="button" id="clear-filter-btn" aria-label="Remove category filter">&times;</button>
+        </div>
+      </div>
+
+      <div class="med-grid" id="medicine-grid">
+        <!-- Populated dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- 5. OFFERS & DEALS -->
+    <section id="offers" class="section-block" aria-labelledby="offers-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="offers-heading">Store Offers &amp; Savings</h2>
+      </div>
+      <div class="offers-grid" id="offers-grid">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- 6. STORE TIMINGS, LICENSE & LOCATION -->
+    <section id="location" class="section-block" aria-labelledby="location-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="location-heading">Store Details, Timings &amp; Map</h2>
+      </div>
+
+      <div class="store-info-grid">
+        <div class="info-card">
+          <strong id="info-store-name">Kanha Medical Store</strong>
+          <ul class="info-list">
+            <li>
+              <span>Address</span>
+              <div id="info-address"></div>
+            </li>
+            <li>
+              <span>Store Timings</span>
+              <div id="info-timings"></div>
+            </li>
+            <li>
+              <span>Phone &amp; WhatsApp</span>
+              <div id="info-phone"></div>
+            </li>
+            <li>
+              <span>Drug License &amp; Pharmacist</span>
+              <div id="info-license"></div>
+            </li>
+          </ul>
+          <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+            <a href="#" id="call-store-btn" class="btn btn-primary">Call Store</a>
+            <a href="#" id="directions-btn" target="_blank" rel="noopener" class="btn btn-outline">Open Google Maps</a>
+            <a href="/admin" class="btn btn-outline" style="font-size:0.8rem;">Owner CRM</a>
+          </div>
+        </div>
+
+        <div class="map-card" id="map-card">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#00897B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+          <strong>Store Location Preview</strong>
+          <p style="margin:0; font-size:0.84rem; color:#475569;" id="map-landmark-text">Near Dhruv Value Automobiles, Sports College Road, Gorakhpur • Free delivery within 10 km.</p>
+          <button type="button" class="btn btn-primary" id="load-map-btn">Load Interactive Map</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 7. BOTTOM APP NAVIGATION BAR (5 Tabs with Floating Center Upload Button) -->
+  <nav class="bottom-nav" aria-label="Quick app navigation">
+    <div class="bottom-nav-inner">
+      <button type="button" class="bottom-tab active" data-nav="home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+        </svg>
+        <span>Home</span>
+      </button>
+
+      <button type="button" class="bottom-tab" data-nav="categories">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="14" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+        </svg>
+        <span>Categories</span>
+      </button>
+
+      <button type="button" class="bottom-tab bottom-tab-upload" data-nav="upload" aria-label="Upload Prescription">
+        <span class="upload-fab" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </span>
+        <span>Upload</span>
+      </button>
+
+      <button type="button" class="bottom-tab" data-nav="orders">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <path d="M16 10a4 4 0 0 1-8 0"/>
+        </svg>
+        <span>My Orders</span>
+      </button>
+
+      <button type="button" class="bottom-tab" data-nav="offers">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <line x1="9" y1="15" x2="15" y2="9"/>
+          <circle cx="9.5" cy="9.5" r=".5" fill="currentColor"/>
+          <circle cx="14.5" cy="14.5" r=".5" fill="currentColor"/>
+        </svg>
+        <span>Offers</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- SHARED BACKDROP -->
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- SLIDE-OVER CART DRAWER -->
+  <aside class="drawer" id="cart-drawer" aria-label="Medicine Cart" aria-hidden="true">
+    <div class="panel-head">
+      <h2>Your Medicine Cart</h2>
+      <button type="button" class="close-btn" data-close-panel aria-label="Close cart">&times;</button>
+    </div>
+
+    <div class="panel-body">
+      <div id="cart-items-list"></div>
+
+      <div class="summary-box hidden" id="cart-summary-box">
+        <div class="summary-row"><span>Items Subtotal</span><strong id="sum-subtotal">₹0</strong></div>
+        <div class="summary-row"><span>Your MRP Savings</span><strong id="sum-savings" style="color:#16a34a;">₹0</strong></div>
+        <div class="summary-row"><span>Delivery Charge</span><strong id="sum-delivery">₹0</strong></div>
+        <div class="summary-row total"><span>Payable Total</span><span id="sum-total">₹0</span></div>
+      </div>
+
+      <form id="cart-checkout-form" class="form-grid hidden">
+        <input type="text" class="input" id="cart-name" placeholder="Patient / Customer Name *" required>
+        <input type="tel" class="input" id="cart-phone" placeholder="Mobile Number *" required>
+        <input type="text" class="input full-col" id="cart-address" placeholder="Full Home Delivery Address *" required>
+        <select class="select full-col" id="cart-payment" aria-label="Payment Method">
+          <option value="UPI / Cash on Delivery">Payment: UPI or Cash on Delivery</option>
+          <option value="Store Pickup (Self)">Self Pickup from Store</option>
+        </select>
+        <label class="checkbox-row full-col">
+          <input type="checkbox" id="cart-course-monthly">
+          <span>1-Month (30-Day) Regular Course — 28ve din refill reminder chahiye</span>
+        </label>
+        <textarea class="textarea full-col" id="cart-notes" rows="2" placeholder="Extra instructions (e.g. Urgent delivery, call on gate)"></textarea>
+      </form>
+    </div>
+
+    <div class="panel-footer hidden" id="cart-footer">
+      <button type="button" class="btn btn-primary" id="cart-submit-btn">Place Free Delivery Order</button>
+      <button type="button" class="btn btn-whatsapp" id="cart-whatsapp-btn">Order via WhatsApp Only</button>
+      <button type="button" class="btn btn-outline" id="cart-copy-btn">Copy Order Summary</button>
+    </div>
+  </aside>
+
+  <!-- PRESCRIPTION UPLOAD MODAL -->
+  <div class="modal" id="rx-modal" role="dialog" aria-modal="true" aria-labelledby="rx-modal-title" aria-hidden="true">
+    <div class="modal-card">
+      <div class="panel-head">
+        <h2 id="rx-modal-title">Upload Prescription (Parcha) &amp; Order</h2>
+        <button type="button" class="close-btn" data-close-panel aria-label="Close prescription modal">&times;</button>
+      </div>
+
+      <form id="rx-form" class="panel-body">
+        <div class="dropzone" id="rx-dropzone">
+          <input type="file" id="rx-file-input" accept="image/*,.pdf" aria-label="Choose prescription photo or PDF">
+          <strong style="color:#00695c; display:block;">Tap ya Drag karke Parcha Photo / PDF Upload karein</strong>
+          <span style="font-size:0.78rem; color:#475569;">JPG, PNG, WEBP ya PDF (Max 10 MB)</span>
+        </div>
+
+        <div class="rx-preview hidden" id="rx-preview-box">
+          <img id="rx-preview-img" src="" alt="Uploaded prescription preview" class="hidden">
+          <div id="rx-pdf-badge" class="hidden" style="padding:0.45rem 0.6rem; background:#fee2e2; color:#991b1b; border-radius:6px; font-weight:800; font-size:0.75rem;">PDF</div>
+          <div style="flex:1; min-width:0; font-size:0.8rem;">
+            <strong id="rx-file-name" style="display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></strong>
+            <span id="rx-file-size" style="color:#64748b;"></span>
+          </div>
+          <button type="button" class="close-btn" id="rx-remove-file" aria-label="Remove file">&times;</button>
+        </div>
+
+        <div class="form-grid">
+          <input type="text" class="input" id="rx-name" placeholder="Patient Name *" required>
+          <input type="tel" class="input" id="rx-phone" placeholder="WhatsApp / Phone *" required>
+          <input type="text" class="input full-col" id="rx-address" placeholder="Delivery Address *" required>
+          <label class="checkbox-row full-col">
+            <input type="checkbox" id="rx-course-monthly">
+            <span>1-Month (30-Day) Regular Course — 28ve din refill reminder chahiye</span>
+          </label>
+          <textarea class="textarea full-col" id="rx-notes" rows="2" placeholder="Dawai / Quantity details (e.g. Full strip chahiye, urgent delivery)"></textarea>
+        </div>
+
+        <p style="margin:0; font-size:0.76rem; color:#64748b;">
+          Aapka Parcha photo hamare store server par safe upload hoga — aur WhatsApp se direct chat bhi khulega.
+        </p>
+
+        <div style="display:grid; gap:0.5rem;">
+          <button type="submit" class="btn btn-primary" id="rx-submit-btn">Upload Parcha &amp; Place Order</button>
+          <button type="button" class="btn btn-outline" id="rx-copy-btn">Copy Prescription Order Text</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MY ORDERS MODAL -->
+  <div class="modal" id="orders-modal" role="dialog" aria-modal="true" aria-labelledby="orders-modal-title" aria-hidden="true">
+    <div class="modal-card">
+      <div class="panel-head">
+        <h2 id="orders-modal-title">My Recent Orders</h2>
+        <button type="button" class="close-btn" data-close-panel aria-label="Close orders modal">&times;</button>
+      </div>
+      <div class="panel-body" id="orders-list-body"></div>
+    </div>
+  </div>
+
+  <!-- CUSTOMER PROFILE MODAL -->
+  <div class="modal" id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" aria-hidden="true">
+    <div class="modal-card">
+      <div class="panel-head">
+        <h2 id="profile-modal-title">Saved Customer Details</h2>
+        <button type="button" class="close-btn" data-close-panel aria-label="Close profile modal">&times;</button>
+      </div>
+      <form id="profile-form" class="panel-body">
+        <p style="margin:0; font-size:0.83rem; color:#475569;">
+          Ek baar details save karne par Cart aur Prescription form automatically fill ho jayega.
+        </p>
+        <input type="text" class="input" id="prof-name" placeholder="Aapka Naam">
+        <input type="tel" class="input" id="prof-phone" placeholder="Mobile / WhatsApp Number">
+        <textarea class="textarea" id="prof-address" rows="2" placeholder="Default Delivery Address"></textarea>
+        <button type="submit" class="btn btn-primary">Save Details</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ORDER CONFIRMATION MODAL -->
+  <div class="modal" id="success-modal" role="dialog" aria-modal="true" aria-labelledby="success-modal-title" aria-hidden="true">
+    <div class="modal-card">
+      <div class="panel-head">
+        <h2 id="success-modal-title">Order Confirm Ho Gaya!</h2>
+        <button type="button" class="close-btn" data-close-panel aria-label="Close confirmation modal">&times;</button>
+      </div>
+      <div class="panel-body">
+        <div class="success-box">
+          <strong id="success-code" style="font-size:1.05rem; color:#00695c;">KMS-ORDER</strong>
+          <p id="success-desc" style="margin:0.3rem 0 0; font-size:0.86rem; color:#334155;"></p>
+          <p id="success-refill-note" class="hidden" style="margin:0.45rem 0 0; font-size:0.8rem; color:#0f766e; font-weight:700;"></p>
+        </div>
+        <a href="#" target="_blank" rel="noopener" class="btn btn-whatsapp hidden" id="success-wa-btn">WhatsApp Par Confirmation Bhejein</a>
+        <button type="button" class="btn btn-outline" data-close-panel>Theek Hai, Continue Shopping</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+</body>
+</html>
