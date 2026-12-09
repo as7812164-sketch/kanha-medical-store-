@@ -55,12 +55,42 @@ STORE_META = {
         "embedQuery": "Sports College Road, Near Dhruv Value Automobiles, Gorakhpur, Uttar Pradesh",
     },
     "promoBanner": {
-        "title": "Winter & Baby Care Collection",
-        "subtitle": "Johnson's, Pampers, MamyPoko & Himalaya • Up to 20% OFF",
-        "ctaText": "Shop Winter & Baby",
+        "badge": "WINTER & BABY SPECIAL • UP TO 20% OFF",
+        "title": "Winter Immunity & Baby Care",
+        "subtitle": "Chyawanprash, Pure Honey, Baby Diapers & Himalaya Care",
+        "ctaText": "Shop Now",
         "targetCategory": "Winter Essentials",
-        "image": "images/banner-winter.jpg",
+        "image": "images/slide-winter-baby.png",
     },
+    "promoSlides": [
+        {
+            "id": "slide-1",
+            "badge": "WINTER & BABY SPECIAL • UP TO 20% OFF",
+            "title": "Winter Immunity & Baby Care",
+            "subtitle": "Chyawanprash, Pure Honey, Baby Diapers & Himalaya Care",
+            "ctaText": "Shop Now",
+            "targetCategory": "Winter Essentials",
+            "image": "images/slide-winter-baby.png",
+        },
+        {
+            "id": "slide-2",
+            "badge": "IMMUNITY COMBO • FLAT 18% OFF",
+            "title": "Chyawanprash & Honey Combo",
+            "subtitle": "Dabur Chyawanprash 950g + Pure Honey 500g — winter shield!",
+            "ctaText": "Shop Now",
+            "targetCategory": "Winter Essentials",
+            "image": "images/slide-chyawanprash-honey.png",
+        },
+        {
+            "id": "slide-3",
+            "badge": "BABY & HIMALAYA WINTER • UP TO 20% OFF",
+            "title": "Baby Diapers & Himalaya Care",
+            "subtitle": "Pampers, MamyPoko Pants, Baby Lotion & Himalaya Essentials",
+            "ctaText": "Shop Now",
+            "targetCategory": "Baby Care",
+            "image": "images/slide-diapers-himalaya.png",
+        },
+    ],
     "refillReminderDays": int(os.getenv("KANHA_REFILL_REMINDER_DAYS", "28")),
 }
 
@@ -117,7 +147,7 @@ OFFERS = [
     },
 ]
 
-# 43 curated fast-selling medicines, Baby Care, Himalaya/Ayurveda, OTC & Devices
+# 44 curated fast-selling medicines, Baby Care, Himalaya/Ayurveda, OTC & Devices
 SEED_MEDICINES = [
     # Medicines
     ("med-dolo-650", "Dolo 650 Tablet", "Paracetamol IP 650 mg (Fever & Pain)", "Micro Labs", "Medicines", "Strip of 15 Tablets", 36, 30, 0),
@@ -142,6 +172,7 @@ SEED_MEDICINES = [
 
     # Winter Essentials
     ("win-chyawanprash", "Dabur Chyawanprash", "Awaleha • 40+ Ayurvedic Immunity Herbs", "Dabur", "Winter Essentials", "Jar of 950 g", 425, 349, 0),
+    ("win-dabur-honey", "Dabur Pure Honey", "100% Pure Sunderban Honey • Winter Immunity", "Dabur", "Winter Essentials", "Bottle of 500 g", 275, 225, 0),
     ("win-vicks-vaporub", "Vicks VapoRub Balm", "Menthol + Camphor + Eucalyptus Cold Relief", "P&G Health", "Winter Essentials", "Bottle of 50 ml", 175, 148, 0),
     ("win-zandu-balm", "Zandu Balm Ultra Power", "Strong Headache, Cold & Body Ache Balm", "Emami", "Winter Essentials", "Bottle of 25 ml", 115, 97, 0),
     ("win-benadryl", "Benadryl Cough Formula", "Diphenhydramine + Ammonium Chloride", "Kenvue / J&J", "Winter Essentials", "Bottle of 150 ml", 158, 136, 0),

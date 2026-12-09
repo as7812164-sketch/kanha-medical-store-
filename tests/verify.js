@@ -72,6 +72,11 @@ function makeNode(tag) {
     focus: () => {},
     blur: () => {},
     contains: () => false,
+    clientWidth: 360,
+    scrollLeft: 0,
+    scrollTo: (opts) => {
+      node.scrollLeft = (opts && opts.left) || 0;
+    },
     scrollIntoView: () => {},
     reportValidity: () => true,
     set innerHTML(val) {
@@ -108,6 +113,8 @@ const sandbox = {
   encodeURIComponent,
   setTimeout,
   clearTimeout,
+  setInterval: () => 1,
+  clearInterval: () => {},
   URL: {
     createObjectURL: () => "blob:mock",
     revokeObjectURL: () => {}
@@ -166,11 +173,25 @@ assert.strictEqual(cfg.categories.length, 9, "Expected 9 categories");
 
 vm.runInNewContext(appJs, sandbox, { filename: "app.js" });
 
+assert.strictEqual(byId["hero-carousel-track"].children.length, 3);
+assert.strictEqual(byId["hero-carousel-dots"].children.length, 3);
+assert.strictEqual(byId["hero-carousel-dots"].children[0].classList.contains("active"), true);
+byId["hero-carousel-dots"].children[2].click();
+assert.strictEqual(byId["hero-carousel-dots"].children[2].classList.contains("active"), true);
+assert.strictEqual(byId["hero-carousel-track"].scrollLeft, 720);
+
 assert.strictEqual(byId["category-grid"].children.length, 9);
 assert.strictEqual(byId["category-grid"].children[0].children[0].children[0].src, "images/prod-medicines.jpg");
 assert.strictEqual(byId["bestseller-strip"].children.length, 12);
 assert.strictEqual(byId["medicine-grid"].children.length, cfg.medicines.length);
 assert.strictEqual(byId["hero-phone-text"].textContent, "+91 86877 64310");
+
+// Verify Slide 3 Shop Now filters to Baby Care, then Reset restores all items
+byId["hero-carousel-track"].children[2].children[0].children[3].click();
+assert(byId["active-filter-label"].textContent.includes("Baby Care"));
+assert.strictEqual(byId["medicine-grid"].children.length, 5);
+byId["reset-cat-btn"].click();
+assert.strictEqual(byId["medicine-grid"].children.length, cfg.medicines.length);
 
 // Verify photo, % OFF badge, and offers rendered
 const firstCard = byId["medicine-grid"].children[0];

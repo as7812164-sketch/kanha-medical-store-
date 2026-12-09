@@ -28,6 +28,8 @@
     searchQuery: "",
     sortByDiscount: false,
     serverSearchHits: [],
+    activeSlide: 0,
+    carouselTimer: null,
     cart: loadJson(STORAGE_KEYS.cart, []),
     orders: loadJson(STORAGE_KEYS.orders, []),
     profile: loadJson(STORAGE_KEYS.profile, { name: "", phone: "", address: "" }),
@@ -128,15 +130,92 @@
     showToast._timer = setTimeout(() => toast.classList.remove("show"), 2600);
   }
 
+  function goToSlide(idx, smooth = true) {
+    const track = document.getElementById("hero-carousel-track");
+    const dotsWrap = document.getElementById("hero-carousel-dots");
+    const slides = (cfg.promoSlides && cfg.promoSlides.length) ? cfg.promoSlides : [cfg.promoBanner];
+    const total = slides.length || 1;
+    state.activeSlide = ((idx % total) + total) % total;
+
+    const width = track.clientWidth || 360;
+    if (typeof track.scrollTo === "function") {
+      track.scrollTo({ left: state.activeSlide * width, behavior: smooth ? "smooth" : "auto" });
+    }
+    Array.from(dotsWrap.children).forEach((dot, i) => {
+      const isAct = i === state.activeSlide;
+      dot.classList.toggle("active", isAct);
+      dot.setAttribute("aria-selected", String(isAct));
+    });
+  }
+
+  function startCarouselAutoPlay() {
+    if (typeof clearInterval === "function" && state.carouselTimer) {
+      clearInterval(state.carouselTimer);
+      state.carouselTimer = null;
+    }
+    const slides = (cfg.promoSlides && cfg.promoSlides.length) ? cfg.promoSlides : [cfg.promoBanner];
+    if (slides.length <= 1 || typeof setInterval !== "function") return;
+    state.carouselTimer = setInterval(() => {
+      goToSlide(state.activeSlide + 1, true);
+    }, 4500);
+  }
+
+  function renderHeroCarousel() {
+    const track = document.getElementById("hero-carousel-track");
+    const dotsWrap = document.getElementById("hero-carousel-dots");
+    const slides = (cfg.promoSlides && cfg.promoSlides.length) ? cfg.promoSlides : [cfg.promoBanner];
+
+    track.innerHTML = "";
+    dotsWrap.innerHTML = "";
+
+    slides.forEach((slide, idx) => {
+      const artSlide = el("article", "hero-slide");
+
+      const copy = el("div", "promo-copy");
+      const badge = el("span", "banner-deal-tag", slide.badge || "SPECIAL OFFER");
+      const heading = el(idx === 0 ? "h1" : "h2", "", slide.title);
+      const sub = el("p", "", slide.subtitle);
+      const ctaBtn = el("button", "btn-banner", slide.ctaText || "Shop Now");
+      ctaBtn.type = "button";
+      ctaBtn.addEventListener("click", () => {
+        state.selectedCategory = slide.targetCategory || "All";
+        renderCategories();
+        renderMedicines();
+        document.getElementById("catalog").scrollIntoView({ behavior: "smooth" });
+      });
+
+      copy.append(badge, heading, sub, ctaBtn);
+
+      const art = el("div", "promo-art");
+      art.setAttribute("aria-hidden", "true");
+      const img = el("img", "banner-photo");
+      img.src = slide.image || cfg.promoBanner.image;
+      img.alt = slide.title;
+      art.appendChild(img);
+
+      artSlide.append(copy, art);
+      track.appendChild(artSlide);
+
+      const dot = el("button", `carousel-dot${idx === state.activeSlide ? " active" : ""}`);
+      dot.type = "button";
+      dot.setAttribute("role", "tab");
+      dot.setAttribute("aria-label", `Offer Slide ${idx + 1}`);
+      dot.setAttribute("aria-selected", String(idx === state.activeSlide));
+      dot.addEventListener("click", () => {
+        goToSlide(idx, true);
+        startCarouselAutoPlay();
+      });
+      dotsWrap.appendChild(dot);
+    });
+
+    goToSlide(state.activeSlide, false);
+    startCarouselAutoPlay();
+  }
+
   function hydrateStoreMeta() {
     document.title = `${cfg.storeName} — ${cfg.address}`;
     document.getElementById("header-store-name").textContent = cfg.storeName;
-    document.getElementById("banner-title").textContent = cfg.promoBanner.title;
-    document.getElementById("banner-subtitle").textContent = cfg.promoBanner.subtitle;
-    document.getElementById("banner-cta-btn").textContent = cfg.promoBanner.ctaText;
-    if (cfg.promoBanner.image) {
-      document.getElementById("banner-image").src = cfg.promoBanner.image;
-    }
+    renderHeroCarousel();
     document.getElementById("hero-phone-text").textContent = cfg.phoneDisplay;
 
     const cleanWa = String(cfg.whatsappNumber).replace(/[^\d]/g, "");
@@ -1287,12 +1366,29 @@
       }
     });
 
-    document.getElementById("banner-cta-btn").addEventListener("click", () => {
-      state.selectedCategory = cfg.promoBanner.targetCategory;
-      renderCategories();
-      renderMedicines();
-      document.getElementById("catalog").scrollIntoView({ behavior: "smooth" });
+    const banner = document.getElementById("promo-banner");
+    const track = document.getElementById("hero-carousel-track");
+    let scrollSyncTimer = null;
+    track.addEventListener("scroll", () => {
+      clearTimeout(scrollSyncTimer);
+      scrollSyncTimer = setTimeout(() => {
+        const w = track.clientWidth || 360;
+        const nextIdx = Math.round((track.scrollLeft || 0) / w);
+        const slides = (cfg.promoSlides && cfg.promoSlides.length) ? cfg.promoSlides : [cfg.promoBanner];
+        if (nextIdx >= 0 && nextIdx < slides.length && nextIdx !== state.activeSlide) {
+          state.activeSlide = nextIdx;
+          const dotsWrap = document.getElementById("hero-carousel-dots");
+          Array.from(dotsWrap.children).forEach((dot, i) => {
+            dot.classList.toggle("active", i === nextIdx);
+            dot.setAttribute("aria-selected", String(i === nextIdx));
+          });
+        }
+      }, 90);
     });
+    banner.addEventListener("pointerenter", () => clearInterval(state.carouselTimer));
+    banner.addEventListener("pointerleave", () => startCarouselAutoPlay());
+    banner.addEventListener("touchstart", () => clearInterval(state.carouselTimer), { passive: true });
+    banner.addEventListener("touchend", () => startCarouselAutoPlay(), { passive: true });
 
     const resetCat = () => {
       state.selectedCategory = "All";

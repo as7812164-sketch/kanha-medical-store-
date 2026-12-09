@@ -35,12 +35,43 @@ window.STORE_CONFIG = {
   },
 
   promoBanner: {
-    title: "Winter & Baby Care Collection",
-    subtitle: "Johnson's, Pampers, MamyPoko & Himalaya • Up to 20% OFF",
-    ctaText: "Shop Winter & Baby",
+    badge: "WINTER & BABY SPECIAL • UP TO 20% OFF",
+    title: "Winter Immunity & Baby Care",
+    subtitle: "Chyawanprash, Pure Honey, Baby Diapers & Himalaya Care",
+    ctaText: "Shop Now",
     targetCategory: "Winter Essentials",
-    image: "images/banner-winter.jpg"
+    image: "images/slide-winter-baby.png"
   },
+
+  promoSlides: [
+    {
+      id: "slide-1",
+      badge: "WINTER & BABY SPECIAL • UP TO 20% OFF",
+      title: "Winter Immunity & Baby Care",
+      subtitle: "Chyawanprash, Pure Honey, Baby Diapers & Himalaya Care",
+      ctaText: "Shop Now",
+      targetCategory: "Winter Essentials",
+      image: "images/slide-winter-baby.png"
+    },
+    {
+      id: "slide-2",
+      badge: "IMMUNITY COMBO • FLAT 18% OFF",
+      title: "Chyawanprash & Honey Combo",
+      subtitle: "Dabur Chyawanprash 950g + Pure Honey 500g — winter shield!",
+      ctaText: "Shop Now",
+      targetCategory: "Winter Essentials",
+      image: "images/slide-chyawanprash-honey.png"
+    },
+    {
+      id: "slide-3",
+      badge: "BABY & HIMALAYA WINTER • UP TO 20% OFF",
+      title: "Baby Diapers & Himalaya Care",
+      subtitle: "Pampers, MamyPoko Pants, Baby Lotion & Himalaya Essentials",
+      ctaText: "Shop Now",
+      targetCategory: "Baby Care",
+      image: "images/slide-diapers-himalaya.png"
+    }
+  ],
 
   categoryImages: {
     "Medicines": "images/prod-medicines.jpg",
@@ -125,6 +156,7 @@ window.STORE_CONFIG = {
     { id: "pers-boroline", name: "Boroline Antiseptic Cream", composition: "Boric Acid + Zinc Oxide Winter Skin Repair", brand: "GD Pharma", category: "Personal Care", pack: "Tube of 40 g", mrp: 90, price: 79, rx: false, inStock: true, image: "images/prod-personal.jpg" },
 
     { id: "win-chyawanprash", name: "Dabur Chyawanprash", composition: "Awaleha • 40+ Ayurvedic Immunity Herbs", brand: "Dabur", category: "Winter Essentials", pack: "Jar of 950 g", mrp: 425, price: 349, rx: false, inStock: true, image: "images/prod-winter.jpg" },
+    { id: "win-dabur-honey", name: "Dabur Pure Honey", composition: "100% Pure Sunderban Honey • Winter Immunity", brand: "Dabur", category: "Winter Essentials", pack: "Bottle of 500 g", mrp: 275, price: 225, rx: false, inStock: true, image: "images/prod-winter.jpg" },
     { id: "win-vicks-vaporub", name: "Vicks VapoRub Balm", composition: "Menthol + Camphor + Eucalyptus Cold Relief", brand: "P&G Health", category: "Winter Essentials", pack: "Bottle of 50 ml", mrp: 175, price: 148, rx: false, inStock: true, image: "images/prod-winter.jpg" },
     { id: "win-zandu-balm", name: "Zandu Balm Ultra Power", composition: "Strong Headache, Cold & Body Ache Balm", brand: "Emami", category: "Winter Essentials", pack: "Bottle of 25 ml", mrp: 115, price: 97, rx: false, inStock: true, image: "images/prod-winter.jpg" },
     { id: "win-benadryl", name: "Benadryl Cough Formula", composition: "Diphenhydramine + Ammonium Chloride", brand: "Kenvue / J&J", category: "Winter Essentials", pack: "Bottle of 150 ml", mrp: 158, price: 136, rx: false, inStock: true, image: "images/prod-winter.jpg" },

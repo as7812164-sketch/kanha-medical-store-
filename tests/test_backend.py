@@ -44,8 +44,9 @@ def test_store_info_and_health(client: TestClient):
     assert data["store"]["delivery"]["radiusKm"] == 10
     assert data["store"]["delivery"]["fee"] == 0
     assert len(data["categories"]) == 9
-    assert len(data["medicines"]) == 43
+    assert len(data["medicines"]) == 44
     assert len(data["bestSellerIds"]) == 12
+    assert len(data["store"]["promoSlides"]) == 3
 
 
 def test_callback_lead_with_instagram_utm(client: TestClient):
@@ -194,6 +195,9 @@ def test_studio_images_and_css_served(client: TestClient):
         "prod-nutrition.jpg",
         "prod-devices.jpg",
         "prod-bp-machine.jpg",
+        "slide-winter-baby.png",
+        "slide-chyawanprash-honey.png",
+        "slide-diapers-himalaya.png",
     ]:
         r = client.get(f"/images/{name}")
         assert r.status_code == 200, f"Missing image {name}"

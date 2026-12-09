@@ -462,16 +462,67 @@ button {
 .promo-banner {
   position: relative;
   border-radius: var(--radius-md);
-  background: linear-gradient(125deg, #0d2642 0%, #143252 60%, #143252 100%);
+  background: linear-gradient(135deg, #064e3b 0%, #065f46 48%, #0f766e 100%);
   color: #ffffff;
-  padding: 1.1rem 1.1rem;
+  padding: 0;
   overflow: hidden;
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  align-items: center;
-  gap: 0.65rem;
+  display: block;
   box-shadow: var(--shadow-md);
-  min-height: 170px;
+  min-height: 186px;
+}
+
+.hero-carousel-track {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  position: relative;
+  z-index: 2;
+}
+
+.hero-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.hero-slide {
+  flex: 0 0 100%;
+  flex-shrink: 0;
+  width: 100%;
+  scroll-snap-align: start;
+  display: grid;
+  grid-template-columns: 1.12fr 0.88fr;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 1.15rem 1.05rem 2.15rem;
+}
+
+.hero-carousel-dots {
+  position: absolute;
+  bottom: 0.65rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  z-index: 4;
+}
+
+.carousel-dot {
+  border: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.42);
+  transition: width 0.22s ease, background-color 0.22s ease;
+}
+
+.carousel-dot.active {
+  width: 24px;
+  background: #facc15;
 }
 
 .snow-layer {
@@ -527,14 +578,15 @@ button {
 
 .banner-deal-tag {
   display: inline-block;
-  font-size: 0.66rem;
-  font-weight: 800;
+  font-size: 0.65rem;
+  font-weight: 900;
   letter-spacing: 0.04em;
-  background: #fde047;
-  color: #0f172a;
-  padding: 0.16rem 0.55rem;
+  background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+  color: #052e23;
+  padding: 0.2rem 0.6rem;
   border-radius: 6px;
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.48rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
 .promo-snowflake {
@@ -548,50 +600,60 @@ button {
 .promo-copy {
   position: relative;
   z-index: 2;
+  min-width: 0;
 }
 
-.promo-copy h1 {
-  margin: 0 0 0.25rem;
-  font-size: clamp(1.18rem, 2.5vw, 1.85rem);
+.promo-copy h1,
+.promo-copy h2 {
+  margin: 0 0 0.28rem;
+  font-size: clamp(1.16rem, 2.5vw, 1.85rem);
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.14;
   letter-spacing: -0.02em;
 }
 
 .promo-copy p {
-  margin: 0 0 0.8rem;
-  font-size: 0.84rem;
-  color: #dbeafe;
+  margin: 0 0 0.85rem;
+  font-size: 0.82rem;
+  color: #d1fae5;
+  line-height: 1.35;
 }
 
 .btn-banner {
   border: 0;
   border-radius: 999px;
-  background: var(--teal);
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
   color: #ffffff;
-  padding: 0.48rem 1.1rem;
-  font-size: 0.84rem;
-  font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  transition: background-color 0.15s ease, transform 0.12s ease;
+  padding: 0.52rem 1.25rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.42);
+  transition: filter 0.15s ease, transform 0.12s ease;
 }
 
 .btn-banner:hover {
-  background: #0d9488;
+  filter: brightness(1.06);
+  transform: translateY(-1px);
 }
 
 .promo-art {
   display: flex;
   justify-content: flex-end;
   align-items: center;
+  background: transparent;
 }
 
 .banner-photo {
   width: 100%;
-  max-width: 240px;
+  max-width: 215px;
+  max-height: 146px;
   height: auto;
-  border-radius: 12px;
-  object-fit: cover;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  object-fit: contain;
   display: block;
 }
 
@@ -731,12 +793,10 @@ button {
   display: block;
 }
 
-/* Best Sellers Horizontal Sliding Strip */
+/* Best Sellers Horizontal Sliding Strip (Flex + flex-shrink: 0 + hidden scrollbar) */
 .bestseller-strip {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 158px;
-  gap: 0.7rem;
+  display: flex;
+  gap: 0.75rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   padding-bottom: 0.35rem;
@@ -748,6 +808,8 @@ button {
 }
 
 .bestseller-strip .med-card {
+  flex: 0 0 158px;
+  flex-shrink: 0;
   scroll-snap-align: start;
 }
 
@@ -1038,11 +1100,9 @@ button {
   text-align: center;
 }
 
-/* Offers Strip (Horizontal Swipe on Mobile, 3-Col Grid on Desktop) */
+/* Offers Strip (Horizontal Flex + flex-shrink: 0 on Mobile, 3-Col Grid on Desktop) */
 .offers-grid {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 84%;
+  display: flex;
   gap: 0.75rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
@@ -1055,6 +1115,8 @@ button {
 }
 
 .offer-card {
+  flex: 0 0 84%;
+  flex-shrink: 0;
   scroll-snap-align: start;
   border-radius: var(--radius-md);
   padding: 1rem 1.05rem;
@@ -1541,10 +1603,13 @@ button {
   }
 
   .offers-grid {
-    grid-auto-flow: row;
-    grid-auto-columns: auto;
+    display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     overflow-x: visible;
+  }
+
+  .offer-card {
+    flex: initial;
   }
 
   .med-photo-box {
@@ -1643,8 +1708,17 @@ button {
   }
 
   .promo-banner {
-    padding: 1.75rem 2rem;
-    min-height: 196px;
+    padding: 0;
+    min-height: 210px;
+  }
+
+  .hero-slide {
+    padding: 1.65rem 2rem 2.3rem;
+  }
+
+  .banner-photo {
+    max-width: 265px;
+    max-height: 175px;
   }
 }
 

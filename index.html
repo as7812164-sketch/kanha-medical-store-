@@ -79,9 +79,9 @@
 
   <main id="top" class="container main-content">
 
-    <!-- 2. HERO PROMO BANNER (With Soft Falling Snow Animation) + DUAL ACTION PILLS -->
+    <!-- 2. HERO 3-SLIDE EMERALD OFFER CAROUSEL + DUAL ACTION PILLS -->
     <section class="hero-layout" aria-label="Store Highlights">
-      <div class="promo-banner">
+      <div class="promo-banner" id="promo-banner">
         <div class="snow-layer" aria-hidden="true">
           <span class="snowflake sf-1">*</span>
           <span class="snowflake sf-2">*</span>
@@ -93,16 +93,21 @@
           <span class="snowflake sf-8">*</span>
         </div>
 
-        <div class="promo-copy">
-          <span class="banner-deal-tag">WINTER &amp; BABY SPECIAL • UP TO 20% OFF</span>
-          <h1 id="banner-title">Winter &amp; Baby Care Collection</h1>
-          <p id="banner-subtitle">Johnson's, Pampers, MamyPoko &amp; Himalaya • Up to 20% OFF</p>
-          <button type="button" class="btn-banner" id="banner-cta-btn">Shop Winter &amp; Baby</button>
+        <div class="hero-carousel-track" id="hero-carousel-track" role="region" aria-label="Featured Offers Carousel">
+          <article class="hero-slide">
+            <div class="promo-copy">
+              <span class="banner-deal-tag" id="banner-badge">WINTER &amp; BABY SPECIAL • UP TO 20% OFF</span>
+              <h1 id="banner-title">Winter Immunity &amp; Baby Care</h1>
+              <p id="banner-subtitle">Chyawanprash, Pure Honey, Baby Diapers &amp; Himalaya Care</p>
+              <button type="button" class="btn-banner" id="banner-cta-btn">Shop Now</button>
+            </div>
+            <div class="promo-art" aria-hidden="true">
+              <img id="banner-image" src="images/slide-winter-baby.png" alt="Winter Immunity and Baby Care Collection" class="banner-photo">
+            </div>
+          </article>
         </div>
 
-        <div class="promo-art" aria-hidden="true">
-          <img id="banner-image" src="images/banner-winter.jpg" alt="Winter Wellness &amp; Baby Care Collection" class="banner-photo">
-        </div>
+        <div class="hero-carousel-dots" id="hero-carousel-dots" role="tablist" aria-label="Offer slide selector"></div>
       </div>
 
       <div class="quick-actions">
