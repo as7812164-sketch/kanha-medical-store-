@@ -33,7 +33,9 @@
     couponCode: "",
     cart: loadJson(STORAGE_KEYS.cart, []),
     orders: loadJson(STORAGE_KEYS.orders, []),
-    profile: loadJson(STORAGE_KEYS.profile, { name: "", phone: "", address: "" }),
+    profile: loadJson(STORAGE_KEYS.profile, { name: "", phone: "", address: "", landmark: "" }),
+    authCustomer: null,
+    serverOrders: [],
     utm: detectUtm(),
     medCache: {},
     rxFile: null,
@@ -256,14 +258,103 @@
 
   function prefillFormsFromProfile() {
     const p = state.profile || {};
-    [["cart-name", p.name], ["cart-phone", p.phone], ["cart-address", p.address],
-     ["rx-name", p.name], ["rx-phone", p.phone], ["rx-address", p.address],
+    [["cart-name", p.name], ["cart-phone", p.phone], ["cart-address", p.address], ["cart-landmark", p.landmark],
+     ["rx-name", p.name], ["rx-phone", p.phone], ["rx-address", p.address], ["rx-landmark", p.landmark],
      ["cb-name", p.name], ["cb-phone", p.phone], ["cb-address", p.address],
-     ["prof-name", p.name], ["prof-phone", p.phone], ["prof-address", p.address]
+     ["prof-name", p.name], ["prof-phone", p.phone], ["prof-address", p.address], ["prof-landmark", p.landmark]
     ].forEach(([id, val]) => {
       const input = document.getElementById(id);
       if (input && val) input.value = val;
     });
+  }
+
+  function renderAccountView() {
+    const loginForm = document.getElementById("profile-form");
+    const acctView = document.getElementById("prof-account-view");
+    const c = state.authCustomer;
+    if (!c) {
+      loginForm.classList.remove("hidden");
+      acctView.classList.add("hidden");
+      return;
+    }
+    loginForm.classList.add("hidden");
+    acctView.classList.remove("hidden");
+    document.getElementById("acct-display-name").textContent = c.name || "Customer";
+    document.getElementById("acct-display-phone").textContent = `+91 ${c.phone} • ${c.totalOrders} Order(s)`;
+    const pill = document.getElementById("acct-welcome-pill");
+    pill.textContent = c.welcome18Available ? "WELCOME18 Ready" : "Normal 15% OFF";
+    pill.style.background = c.welcome18Available ? "#fef08a" : "#d1fae5";
+    document.getElementById("acct-edit-name").value = c.name || "";
+    document.getElementById("acct-edit-address").value = c.address || "";
+    document.getElementById("acct-edit-landmark").value = c.landmark || "";
+
+    const listEl = document.getElementById("prof-orders-list");
+    document.getElementById("acct-orders-heading").textContent = `Past Medicine Orders (${state.serverOrders.length})`;
+    listEl.innerHTML = "";
+    if (!state.serverOrders.length) {
+      listEl.appendChild(el("div", "empty-state", "Abhi is number par koi order save nahi hai."));
+      return;
+    }
+    state.serverOrders.forEach((ord) => {
+      const card = el("div", "order-history-card");
+      const meta = el("div", "", `${ord.orderCode} • ${ord.createdAt} • ₹${Math.round(ord.total)}`);
+      meta.style.fontSize = "0.74rem";
+      meta.style.color = "#0f766e";
+      meta.style.fontWeight = "700";
+      card.appendChild(meta);
+      const itemSummary = ord.items && ord.items.length
+        ? ord.items.map((it) => `${it.name} × ${it.qty}`).join(", ")
+        : (ord.orderType === "prescription" ? "Prescription (Parcha) Order" : ord.notes || "Callback / Order");
+      card.appendChild(el("strong", "", itemSummary));
+      if (ord.refillDueDate) {
+        const ref = el("small", "", `Day-28 Refill Due: ${ord.refillDueDate}`);
+        ref.style.color = "#15803d";
+        card.appendChild(ref);
+      }
+      if (ord.items && ord.items.length) {
+        const reBtn = el("button", "btn btn-primary", "Reorder Same Medicines");
+        reBtn.type = "button";
+        reBtn.style.padding = "0.42rem 0.85rem";
+        reBtn.style.fontSize = "0.78rem";
+        reBtn.addEventListener("click", () => {
+          ord.items.forEach((it) => {
+            if (it.id) {
+              registerMedicine(it);
+              updateCartQty(it.id, Number(it.qty) || 1);
+            }
+          });
+          closeAllPanels(false);
+          openCartDrawer();
+          showToast("Purani medicines Cart me add ho gayi!");
+        });
+        card.appendChild(reBtn);
+      }
+      listEl.appendChild(card);
+    });
+  }
+
+  async function syncCustomerSession() {
+    if (!IS_HTTP || typeof fetch !== "function") return;
+    try {
+      const resp = await fetch("/api/customer/me");
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data && data.authenticated && data.customer) {
+        state.authCustomer = data.customer;
+        state.serverOrders = data.orders || [];
+        state.profile = {
+          name: data.customer.name || "",
+          phone: data.customer.phone || "",
+          address: data.customer.address || "",
+          landmark: data.customer.landmark || ""
+        };
+        saveJson(STORAGE_KEYS.profile, state.profile);
+        prefillFormsFromProfile();
+        renderAccountView();
+      }
+    } catch (_) {
+      // Ignore network errors
+    }
   }
 
   async function syncFromServer() {
@@ -1153,6 +1244,7 @@
       fd.append("customer_name", payload.customer.name);
       fd.append("phone", payload.customer.phone);
       fd.append("address", payload.customer.address);
+      fd.append("landmark", (document.getElementById("cart-landmark") && document.getElementById("cart-landmark").value.trim()) || "");
       fd.append("order_type", "cart");
       fd.append("payment_method", payload.payment);
       fd.append("items_json", JSON.stringify(payload.items));
@@ -1161,6 +1253,7 @@
       fd.append("utm_campaign", state.utm.utm_campaign);
       fd.append("course_days", String(payload.courseDays));
       fd.append("coupon_code", state.couponCode || "");
+      fd.append("customer_pin", (document.getElementById("cart-pin") && document.getElementById("cart-pin").value.trim()) || "");
 
       const resp = await fetch("/api/orders", { method: "POST", body: fd });
       const data = await resp.json();
@@ -1185,6 +1278,7 @@
       if (cInp) cInp.value = "";
       saveJson(STORAGE_KEYS.cart, state.cart);
       syncCartUI();
+      syncCustomerSession();
       showSuccessModal({
         code: `Order ID: ${data.order.order_code}`,
         desc: `Aapka order (${payload.summaryTitle}) store par save ho gaya hai! Delivery staff jald hi ${payload.customer.phone} par call karega.`,
@@ -1215,6 +1309,7 @@
       fd.append("customer_name", payload.customer.name);
       fd.append("phone", payload.customer.phone);
       fd.append("address", payload.customer.address);
+      fd.append("landmark", (document.getElementById("rx-landmark") && document.getElementById("rx-landmark").value.trim()) || "");
       fd.append("order_type", "prescription");
       fd.append("items_json", "[]");
       fd.append("notes", payload.notes);
@@ -1322,6 +1417,37 @@
   function renderOrdersHistory() {
     const body = document.getElementById("orders-list-body");
     body.innerHTML = "";
+
+    if (state.authCustomer && state.serverOrders.length > 0) {
+      state.serverOrders.forEach((ord) => {
+        const card = el("div", "order-history-card");
+        const top = el("div", "", `${ord.orderCode} • ${ord.createdAt} • ₹${Math.round(ord.total)}`);
+        top.style.fontSize = "0.74rem";
+        top.style.color = "#0f766e";
+        top.style.fontWeight = "700";
+        const itemSummary = ord.items && ord.items.length
+          ? ord.items.map((it) => `${it.name} × ${it.qty}`).join(", ")
+          : (ord.orderType === "prescription" ? "Prescription (Parcha) Order" : ord.notes || "Order");
+        card.append(top, el("strong", "", itemSummary));
+        if (ord.items && ord.items.length) {
+          const btn = el("button", "btn btn-primary", "Reorder Same Medicines");
+          btn.type = "button";
+          btn.addEventListener("click", () => {
+            ord.items.forEach((it) => {
+              if (it.id) {
+                registerMedicine(it);
+                updateCartQty(it.id, Number(it.qty) || 1);
+              }
+            });
+            closeAllPanels(false);
+            openCartDrawer();
+          });
+          card.appendChild(btn);
+        }
+        body.appendChild(card);
+      });
+      return;
+    }
 
     if (!state.orders || state.orders.length === 0) {
       const empty = el("div", "empty-state");
@@ -1580,17 +1706,85 @@
       if (payload) copyOrderText(payload.text);
     });
 
-    document.getElementById("profile-form").addEventListener("submit", (e) => {
+    document.getElementById("profile-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      state.profile = {
-        name: document.getElementById("prof-name").value.trim(),
-        phone: document.getElementById("prof-phone").value.trim(),
-        address: document.getElementById("prof-address").value.trim()
-      };
-      saveJson(STORAGE_KEYS.profile, state.profile);
-      prefillFormsFromProfile();
-      closeAllPanels(true);
-      showToast("Customer details save ho gayi!");
+      const phone = document.getElementById("prof-phone").value.trim();
+      const pin = document.getElementById("prof-pin").value.trim();
+      const name = document.getElementById("prof-name").value.trim();
+      const address = document.getElementById("prof-address").value.trim();
+      const landmark = document.getElementById("prof-landmark").value.trim();
+      const msgEl = document.getElementById("prof-auth-msg");
+
+      if (!IS_HTTP || typeof fetch !== "function") {
+        state.profile = { name, phone, address, landmark };
+        saveJson(STORAGE_KEYS.profile, state.profile);
+        prefillFormsFromProfile();
+        closeAllPanels(true);
+        showToast("Customer details save ho gayi!");
+        return;
+      }
+
+      try {
+        const resp = await fetch("/api/customer/auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone, pin, name, address, landmark, ad_source: state.utm.ad_source })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          msgEl.style.color = "#dc2626";
+          msgEl.textContent = data.detail || "Valid 10-digit mobile number & 4-digit PIN daalein.";
+          return;
+        }
+        msgEl.textContent = "";
+        state.authCustomer = data.customer;
+        state.serverOrders = data.orders || [];
+        state.profile = {
+          name: data.customer.name || "",
+          phone: data.customer.phone || "",
+          address: data.customer.address || "",
+          landmark: data.customer.landmark || ""
+        };
+        saveJson(STORAGE_KEYS.profile, state.profile);
+        prefillFormsFromProfile();
+        renderAccountView();
+        showToast(data.isNew ? "Account ban gaya! Welcome to Kanha Medical Store." : "Login successful! Purani history load ho gayi.");
+      } catch (_) {
+        msgEl.style.color = "#dc2626";
+        msgEl.textContent = "Server connect nahi hua. Thodi der baad try karein.";
+      }
+    });
+
+    document.getElementById("prof-update-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("acct-edit-name").value.trim();
+      const address = document.getElementById("acct-edit-address").value.trim();
+      const landmark = document.getElementById("acct-edit-landmark").value.trim();
+      if (!IS_HTTP || typeof fetch !== "function") return;
+      const resp = await fetch("/api/customer/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, address, landmark })
+      });
+      const data = await resp.json();
+      if (resp.ok && data.customer) {
+        state.authCustomer = data.customer;
+        state.profile = { name: data.customer.name, phone: data.customer.phone, address: data.customer.address, landmark: data.customer.landmark };
+        saveJson(STORAGE_KEYS.profile, state.profile);
+        prefillFormsFromProfile();
+        renderAccountView();
+        showToast("Address & Landmark update ho gaya!");
+      }
+    });
+
+    document.getElementById("prof-logout-btn").addEventListener("click", async () => {
+      if (IS_HTTP && typeof fetch === "function") {
+        await fetch("/api/customer/logout", { method: "POST" }).catch(() => {});
+      }
+      state.authCustomer = null;
+      state.serverOrders = [];
+      renderAccountView();
+      showToast("Logout ho gaya!");
     });
 
     document.getElementById("load-map-btn").addEventListener("click", () => {
@@ -1637,6 +1831,7 @@
   bindEvents();
   trackAdVisitOnce();
   syncFromServer();
+  syncCustomerSession();
 
   // Auto-show Grand Welcome 18% OFF popup once per session on live HTTP loads
   if (IS_HTTP) {

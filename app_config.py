@@ -17,6 +17,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 ADMIN_PIN = os.getenv("KANHA_ADMIN_PIN", "4310")
 SESSION_SECRET = os.getenv("KANHA_SESSION_SECRET", "") or secrets.token_hex(32)
 ADMIN_COOKIE_NAME = "kanha_admin_session"
+CUSTOMER_COOKIE_NAME = "kanha_customer_session"
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 
 # Optional Permanent PostgreSQL Database (Neon.tech / Supabase Free Tier)

@@ -320,3 +320,66 @@ def test_welcome18_coupon_discount(client: TestClient):
     )
     assert r_ok2.status_code == 200
     assert r_ok2.json()["order"]["total"] == 34.0
+
+
+def test_customer_phone_pin_account_and_cross_device_history(client: TestClient):
+    # 1. Create account with phone + 4-digit PIN + landmark
+    r_auth = client.post(
+        "/api/customer/auth",
+        json={
+            "phone": "9876543210",
+            "pin": "4321",
+            "name": "Ramesh Yadav",
+            "address": "Bhagwanpur, Gorakhpur",
+            "landmark": "Near Shiv Mandir",
+        },
+    )
+    assert r_auth.status_code == 200
+    assert r_auth.json()["isNew"] is True
+    assert r_auth.json()["customer"]["landmark"] == "Near Shiv Mandir"
+
+    # 2. Place a medicine order under that account
+    r_ord = client.post(
+        "/api/orders",
+        data={
+            "customer_name": "Ramesh Yadav",
+            "phone": "9876543210",
+            "address": "Bhagwanpur, Gorakhpur",
+            "landmark": "Near Shiv Mandir",
+            "order_type": "cart",
+            "items_json": json.dumps([
+                {"id": "med-dolo-650", "qty": 2},
+                {"id": "sen-telma-40", "qty": 1},
+            ]),
+        },
+    )
+    assert r_ord.status_code == 200
+
+    # 3. Wrong PIN must be blocked (HTTP 401 privacy protection)
+    r_bad = client.post("/api/customer/auth", json={"phone": "9876543210", "pin": "9999"})
+    assert r_bad.status_code == 401
+
+    # 4. Logout then log back in (simulates switching to a new phone)
+    client.post("/api/customer/logout")
+    assert client.get("/api/customer/me").json()["authenticated"] is False
+
+    r_login = client.post("/api/customer/auth", json={"phone": "9876543210", "pin": "4321"})
+    assert r_login.status_code == 200
+    assert r_login.json()["isNew"] is False
+
+    me = client.get("/api/customer/me").json()
+    assert me["authenticated"] is True
+    assert me["customer"]["landmark"] == "Near Shiv Mandir"
+    assert me["customer"]["totalOrders"] == 1
+    assert me["customer"]["welcome18Available"] is False
+    ordered_names = [it["name"] for it in me["orders"][0]["items"]]
+    assert "Dolo 650 Tablet" in ordered_names
+    assert "Telma 40 Tablet" in ordered_names
+
+    # 5. Update address/landmark
+    r_upd = client.post(
+        "/api/customer/profile",
+        json={"name": "Ramesh Kumar Yadav", "address": "Sports College Rd", "landmark": "Near Gate 2"},
+    )
+    assert r_upd.status_code == 200
+    assert r_upd.json()["customer"]["landmark"] == "Near Gate 2"

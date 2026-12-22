@@ -58,6 +58,36 @@ def require_admin(request: Request) -> None:
         raise HTTPException(status_code=401, detail="Admin authentication required")
 
 
+def _sign_customer_session(phone: str, exp_ts: int) -> str:
+    payload = f"{phone}:{exp_ts}".encode("utf-8")
+    sig = hmac.new(app_config.SESSION_SECRET.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+    return f"{phone}:{exp_ts}.{sig}"
+
+
+def _verify_customer_session(cookie_val: str | None) -> str | None:
+    if not cookie_val or "." not in cookie_val or ":" not in cookie_val:
+        return None
+    raw_payload, sig = cookie_val.split(".", 1)
+    phone, ts_str = raw_payload.split(":", 1)
+    if not ts_str.isdigit() or len(db.normalize_phone(phone)) < 10:
+        return None
+    if int(ts_str) < int(time.time()):
+        return None
+    expected = hmac.new(app_config.SESSION_SECRET.encode("utf-8"), raw_payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return db.normalize_phone(phone) if hmac.compare_digest(sig, expected) else None
+
+
+def _set_customer_cookie(response: Response, phone: str) -> None:
+    exp_ts = int(time.time()) + 30 * 86400
+    response.set_cookie(
+        key=app_config.CUSTOMER_COOKIE_NAME,
+        value=_sign_customer_session(phone, exp_ts),
+        httponly=True,
+        samesite="lax",
+        max_age=30 * 86400,
+    )
+
+
 def _validate_upload_magic(ext: str, header: bytes) -> bool:
     if ext == ".pdf":
         return header.startswith(b"%PDF")
@@ -283,6 +313,79 @@ async def medicine_detail(med_id: str) -> dict[str, Any]:
     return detail
 
 
+class CustomerAuthPayload(BaseModel):
+    phone: str = Field(..., min_length=8, max_length=20)
+    pin: str = Field(..., min_length=4, max_length=6)
+    name: str = Field("", max_length=100)
+    address: str = Field("", max_length=250)
+    landmark: str = Field("", max_length=120)
+    ad_source: str = Field("direct", max_length=40)
+
+
+class CustomerProfilePayload(BaseModel):
+    name: str = Field(..., min_length=2, max_length=100)
+    address: str = Field(..., min_length=3, max_length=250)
+    landmark: str = Field("", max_length=120)
+
+
+class ResetPinPayload(BaseModel):
+    phone: str = Field(..., min_length=8, max_length=20)
+
+
+@app.post("/api/customer/auth")
+async def customer_auth(payload: CustomerAuthPayload, response: Response) -> dict[str, Any]:
+    try:
+        portal = db.register_or_login_customer(
+            phone=payload.phone,
+            pin=payload.pin,
+            name=payload.name,
+            address=payload.address,
+            landmark=payload.landmark,
+            source=payload.ad_source,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc))
+
+    _set_customer_cookie(response, portal["customer"]["phone"])
+    return {"ok": True, **portal}
+
+
+@app.get("/api/customer/me")
+async def customer_me(request: Request) -> dict[str, Any]:
+    phone = _verify_customer_session(request.cookies.get(app_config.CUSTOMER_COOKIE_NAME))
+    if not phone:
+        return {"authenticated": False}
+    portal = db.get_customer_portal(phone)
+    if not portal:
+        return {"authenticated": False}
+    return {"authenticated": True, **portal}
+
+
+@app.post("/api/customer/profile")
+async def customer_update_profile(payload: CustomerProfilePayload, request: Request) -> dict[str, Any]:
+    phone = _verify_customer_session(request.cookies.get(app_config.CUSTOMER_COOKIE_NAME))
+    if not phone:
+        raise HTTPException(status_code=401, detail="Login required")
+    portal = db.update_customer_profile(phone, payload.name, payload.address, payload.landmark)
+    if not portal:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return {"ok": True, **portal}
+
+
+@app.post("/api/customer/logout")
+async def customer_logout(response: Response) -> dict[str, bool]:
+    response.delete_cookie(app_config.CUSTOMER_COOKIE_NAME)
+    return {"ok": True}
+
+
+@app.post("/api/admin/customers/reset-pin")
+async def admin_reset_customer_pin(payload: ResetPinPayload, _: None = Depends(require_admin)) -> dict[str, bool]:
+    ok = db.reset_customer_pin(payload.phone)
+    return {"ok": ok}
+
+
 @app.get("/api/coupons/check")
 async def coupon_check(code: str = "", phone: str = "") -> dict[str, Any]:
     return db.check_coupon_eligibility(phone=phone, coupon_code=code)
@@ -326,6 +429,7 @@ async def create_order(
     customer_name: str = Form(..., min_length=2, max_length=100),
     phone: str = Form(..., min_length=8, max_length=20),
     address: str = Form(..., min_length=3, max_length=250),
+    landmark: str = Form(""),
     order_type: str = Form("cart"),
     payment_method: str = Form("UPI / Cash on Delivery"),
     items_json: str = Form("[]"),
@@ -334,7 +438,9 @@ async def create_order(
     utm_campaign: str = Form(""),
     course_days: int = Form(0),
     coupon_code: str = Form(""),
+    customer_pin: str = Form(""),
     rx_file: UploadFile | None = File(None),
+    response: Response = None,  # type: ignore[assignment]
 ) -> dict[str, Any]:
     if len(db.normalize_phone(phone)) < 10:
         raise HTTPException(status_code=400, detail="Valid 10-digit mobile number required")
@@ -361,6 +467,7 @@ async def create_order(
             customer_name=customer_name,
             phone=phone,
             address=address,
+            landmark=landmark,
             order_type=order_type,
             items=items,
             payment_method=payment_method,
@@ -373,6 +480,22 @@ async def create_order(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+    # Optional: auto-register/sign-in customer account if a 4-6 digit PIN was supplied during checkout
+    clean_pin = re.sub(r"\D+", "", customer_pin or "")
+    if response is not None and 4 <= len(clean_pin) <= 6:
+        try:
+            db.register_or_login_customer(
+                phone=phone,
+                pin=clean_pin,
+                name=customer_name,
+                address=address,
+                landmark=landmark,
+                source=ad_source,
+            )
+            _set_customer_cookie(response, order["phone"])
+        except Exception:
+            pass
     if order_type == "cart" and not order["items"]:
         raise HTTPException(status_code=400, detail="No valid medicines found in cart")
 

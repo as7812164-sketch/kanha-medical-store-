@@ -1,6 +1,8 @@
 """SQLite data layer and 28-day refill engine for Kanha Medical Store."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import re
 import secrets
@@ -189,6 +191,8 @@ def init_db(db_path: Path | None = None) -> None:
                 CREATE INDEX IF NOT EXISTS idx_orders_refill ON orders(refill_status, refill_due_date);
                 CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
                 ALTER TABLE orders ADD COLUMN IF NOT EXISTS coupon_code TEXT NOT NULL DEFAULT '';
+                ALTER TABLE customers ADD COLUMN IF NOT EXISTS landmark TEXT NOT NULL DEFAULT '';
+                ALTER TABLE customers ADD COLUMN IF NOT EXISTS pin_hash TEXT NOT NULL DEFAULT '';
                 """
             )
             now = iso_now()
@@ -269,10 +273,15 @@ def init_db(db_path: Path | None = None) -> None:
             """
         )
 
-        # Idempotent migration for existing SQLite databases created before coupon_code column
+        # Idempotent migration for existing SQLite databases created before coupon_code/landmark/pin_hash
         existing_cols = {r[1] for r in conn.execute("PRAGMA table_info(orders)").fetchall()}
         if "coupon_code" not in existing_cols:
             conn.execute("ALTER TABLE orders ADD COLUMN coupon_code TEXT NOT NULL DEFAULT ''")
+        cust_cols = {r[1] for r in conn.execute("PRAGMA table_info(customers)").fetchall()}
+        if "landmark" not in cust_cols:
+            conn.execute("ALTER TABLE customers ADD COLUMN landmark TEXT NOT NULL DEFAULT ''")
+        if "pin_hash" not in cust_cols:
+            conn.execute("ALTER TABLE customers ADD COLUMN pin_hash TEXT NOT NULL DEFAULT ''")
 
         # Seed initial medicines idempotently so newly added items appear even on existing DBs
         now = iso_now()
@@ -364,31 +373,194 @@ def get_medicine_detail(med_id: str, db_path: Path | None = None) -> dict[str, A
         conn.close()
 
 
+def _hash_pin(pin: str) -> str:
+    salt = secrets.token_hex(12)
+    dk = hashlib.pbkdf2_hmac("sha256", pin.encode("utf-8"), salt.encode("utf-8"), 60000).hex()
+    return f"{salt}${dk}"
+
+
+def _verify_pin(pin: str, stored_hash: str) -> bool:
+    if not stored_hash or "$" not in stored_hash:
+        return False
+    salt, expected = stored_hash.split("$", 1)
+    actual = hashlib.pbkdf2_hmac("sha256", pin.encode("utf-8"), salt.encode("utf-8"), 60000).hex()
+    return hmac.compare_digest(actual, expected)
+
+
 def upsert_customer(
     conn: _ConnAdapter,
     name: str,
     phone: str,
     address: str,
     source: str,
+    landmark: str = "",
 ) -> int:
     norm_phone = normalize_phone(phone) or phone.strip()
     now = iso_now()
-    existing = conn.execute("SELECT id, address, source FROM customers WHERE phone = ?", (norm_phone,)).fetchone()
+    clean_lm = (landmark or "").strip()
+    existing = conn.execute("SELECT id, name, address, landmark, source FROM customers WHERE phone = ?", (norm_phone,)).fetchone()
     if existing:
+        next_name = name.strip() or existing["name"]
         next_addr = address.strip() or existing["address"]
+        next_lm = clean_lm or existing["landmark"]
         conn.execute(
-            "UPDATE customers SET name = ?, address = ?, updated_at = ? WHERE id = ?",
-            (name.strip(), next_addr, now, existing["id"]),
+            "UPDATE customers SET name = ?, address = ?, landmark = ?, updated_at = ? WHERE id = ?",
+            (next_name, next_addr, next_lm, now, existing["id"]),
         )
         return int(existing["id"])
 
     return conn.insert_returning_id(
         """
-        INSERT INTO customers (name, phone, address, source, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO customers (name, phone, address, landmark, source, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         """,
-        (name.strip(), norm_phone, address.strip(), source or "direct", now, now),
+        (name.strip(), norm_phone, address.strip(), clean_lm, source or "direct", now, now),
     )
+
+
+def get_customer_portal(phone: str, db_path: Path | None = None) -> dict[str, Any] | None:
+    norm_phone = normalize_phone(phone)
+    if len(norm_phone) < 10:
+        return None
+    conn = get_conn(db_path)
+    try:
+        cust = conn.execute("SELECT * FROM customers WHERE phone = ?", (norm_phone,)).fetchone()
+        if not cust:
+            return None
+        rows = conn.execute(
+            "SELECT * FROM orders WHERE phone = ? ORDER BY id DESC LIMIT 50",
+            (norm_phone,),
+        ).fetchall()
+        orders = [_row_to_order_dict(r) for r in rows]
+        eligible, _ = is_eligible_for_welcome18(conn, norm_phone)
+        return {
+            "customer": {
+                "id": int(cust["id"]),
+                "name": cust["name"],
+                "phone": cust["phone"],
+                "address": cust["address"],
+                "landmark": cust["landmark"] or "",
+                "source": cust["source"],
+                "totalOrders": len(orders),
+                "welcome18Available": eligible,
+                "hasPin": bool(cust["pin_hash"]),
+            },
+            "orders": orders,
+        }
+    finally:
+        conn.close()
+
+
+def register_or_login_customer(
+    *,
+    phone: str,
+    pin: str,
+    name: str = "",
+    address: str = "",
+    landmark: str = "",
+    source: str = "direct",
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    norm_phone = normalize_phone(phone)
+    clean_pin = re.sub(r"\D+", "", pin or "")
+    if len(norm_phone) < 10:
+        raise ValueError("Valid 10-digit mobile number daalein.")
+    if len(clean_pin) < 4 or len(clean_pin) > 6:
+        raise ValueError("4 se 6 digit ka numeric PIN daalein (e.g. 1234).")
+
+    conn = get_conn(db_path)
+    try:
+        now = iso_now()
+        existing = conn.execute("SELECT * FROM customers WHERE phone = ?", (norm_phone,)).fetchone()
+        is_new = False
+        if existing and existing["pin_hash"]:
+            if not _verify_pin(clean_pin, existing["pin_hash"]):
+                raise PermissionError("Galat PIN! Sahi PIN daalein ya store (8687764310) se reset karwayein.")
+            if name.strip() or address.strip() or landmark.strip():
+                conn.execute(
+                    "UPDATE customers SET name = ?, address = ?, landmark = ?, updated_at = ? WHERE id = ?",
+                    (
+                        name.strip() or existing["name"],
+                        address.strip() or existing["address"],
+                        landmark.strip() or existing["landmark"] or "",
+                        now,
+                        existing["id"],
+                    ),
+                )
+        elif existing:
+            conn.execute(
+                "UPDATE customers SET name = ?, address = ?, landmark = ?, pin_hash = ?, updated_at = ? WHERE id = ?",
+                (
+                    name.strip() or existing["name"],
+                    address.strip() or existing["address"],
+                    landmark.strip() or existing["landmark"] or "",
+                    _hash_pin(clean_pin),
+                    now,
+                    existing["id"],
+                ),
+            )
+            is_new = True
+        else:
+            conn.insert_returning_id(
+                """
+                INSERT INTO customers (name, phone, address, landmark, pin_hash, source, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    name.strip() or f"Customer {norm_phone[-4:]}",
+                    norm_phone,
+                    address.strip(),
+                    landmark.strip(),
+                    _hash_pin(clean_pin),
+                    (source or "direct").strip().lower()[:40],
+                    now,
+                    now,
+                ),
+            )
+            is_new = True
+        conn.commit()
+    finally:
+        conn.close()
+
+    portal = get_customer_portal(norm_phone, db_path=db_path)
+    assert portal is not None
+    portal["isNew"] = is_new
+    return portal
+
+
+def update_customer_profile(
+    phone: str,
+    name: str,
+    address: str,
+    landmark: str = "",
+    db_path: Path | None = None,
+) -> dict[str, Any] | None:
+    norm_phone = normalize_phone(phone)
+    if len(norm_phone) < 10:
+        return None
+    conn = get_conn(db_path)
+    try:
+        conn.execute(
+            "UPDATE customers SET name = ?, address = ?, landmark = ?, updated_at = ? WHERE phone = ?",
+            (name.strip(), address.strip(), landmark.strip(), iso_now(), norm_phone),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return get_customer_portal(norm_phone, db_path=db_path)
+
+
+def reset_customer_pin(phone: str, db_path: Path | None = None) -> bool:
+    norm_phone = normalize_phone(phone)
+    if len(norm_phone) < 10:
+        return False
+    conn = get_conn(db_path)
+    try:
+        cur = conn.execute("UPDATE customers SET pin_hash = '', updated_at = ? WHERE phone = ?", (iso_now(), norm_phone))
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
 
 
 def is_eligible_for_welcome18(conn: sqlite3.Connection, norm_phone: str) -> tuple[bool, str]:
@@ -445,13 +617,17 @@ def create_order_record(
     utm_campaign: str = "",
     course_days: int = 0,
     coupon_code: str = "",
+    landmark: str = "",
     manual_total: float | None = None,
     db_path: Path | None = None,
 ) -> dict[str, Any]:
     conn = get_conn(db_path)
     try:
         clean_source = (ad_source or "direct").strip().lower()[:40]
-        customer_id = upsert_customer(conn, customer_name, phone, address, clean_source)
+        full_address = address.strip()
+        if landmark.strip() and landmark.strip().lower() not in full_address.lower():
+            full_address = f"{full_address} (Landmark: {landmark.strip()})"
+        customer_id = upsert_customer(conn, customer_name, phone, address, clean_source, landmark=landmark)
         norm_phone = normalize_phone(phone) or phone.strip()
 
         # Recompute cart prices strictly from SQLite medicines table
@@ -545,7 +721,7 @@ def create_order_record(
                 customer_id,
                 customer_name.strip(),
                 norm_phone,
-                address.strip(),
+                full_address,
                 order_type,
                 json.dumps(verified_items),
                 subtotal,

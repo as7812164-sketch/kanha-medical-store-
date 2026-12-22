@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://kanha-medical-store.onrender.com/images/store-interior.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%2300897B'/%3E%3Cpath d='M15 8h6v7h7v6h-7v7h-6v-7H8v-6h7V8z' fill='%23FFFFFF'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css?v=6">
-  <script defer src="js/store-config.js?v=6"></script>
-  <script defer src="js/app.js?v=6"></script>
+  <link rel="stylesheet" href="css/style.css?v=7">
+  <script defer src="js/store-config.js?v=7"></script>
+  <script defer src="js/app.js?v=7"></script>
 </head>
 <body>
 
@@ -387,8 +387,10 @@
 
       <form id="cart-checkout-form" class="form-grid hidden">
         <input type="text" class="input" id="cart-name" placeholder="Patient / Customer Name *" required>
-        <input type="tel" class="input" id="cart-phone" placeholder="Mobile Number *" required>
+        <input type="tel" class="input" id="cart-phone" placeholder="10-Digit Mobile Number *" inputmode="numeric" maxlength="10" required>
         <input type="text" class="input full-col" id="cart-address" placeholder="Full Home Delivery Address *" required>
+        <input type="text" class="input" id="cart-landmark" placeholder="Landmark (e.g. Near Gate / Mandir)">
+        <input type="password" class="input" id="cart-pin" placeholder="4-Digit Account PIN (Optional)" inputmode="numeric" maxlength="6">
         <select class="select full-col" id="cart-payment" aria-label="Payment Method">
           <option value="UPI / Cash on Delivery">Payment: UPI or Cash on Delivery</option>
           <option value="Store Pickup (Self)">Self Pickup from Store</option>
@@ -435,8 +437,9 @@
 
         <div class="form-grid">
           <input type="text" class="input" id="rx-name" placeholder="Patient Name *" required>
-          <input type="tel" class="input" id="rx-phone" placeholder="WhatsApp / Phone *" required>
+          <input type="tel" class="input" id="rx-phone" placeholder="10-Digit WhatsApp / Phone *" inputmode="numeric" maxlength="10" required>
           <input type="text" class="input full-col" id="rx-address" placeholder="Delivery Address *" required>
+          <input type="text" class="input full-col" id="rx-landmark" placeholder="Landmark (e.g. Near Sports College Gate)">
           <label class="checkbox-row full-col">
             <input type="checkbox" id="rx-course-monthly">
             <span>1-Month (30-Day) Regular Course — 28ve din refill reminder chahiye</span>
@@ -467,22 +470,51 @@
     </div>
   </div>
 
-  <!-- CUSTOMER PROFILE MODAL -->
+  <!-- CUSTOMER ACCOUNT & ORDER HISTORY MODAL (Phone + 4-Digit PIN) -->
   <div class="modal" id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" aria-hidden="true">
     <div class="modal-card">
       <div class="panel-head">
-        <h2 id="profile-modal-title">Saved Customer Details</h2>
+        <h2 id="profile-modal-title">My Account &amp; Order History</h2>
         <button type="button" class="close-btn" data-close-panel aria-label="Close profile modal">&times;</button>
       </div>
+
+      <!-- Logged-out View: Phone + 4-Digit PIN -->
       <form id="profile-form" class="panel-body">
         <p style="margin:0; font-size:0.83rem; color:#475569;">
-          Ek baar details save karne par Cart aur Prescription form automatically fill ho jayega.
+          Apne <strong>10-digit Mobile Number + 4-digit PIN</strong> se login/account banayein — naya phone lene par bhi aapki saari <strong>dawai history, orders, address &amp; landmark</strong> turant khul jayenge!
         </p>
-        <input type="text" class="input" id="prof-name" placeholder="Aapka Naam">
-        <input type="tel" class="input" id="prof-phone" placeholder="Mobile / WhatsApp Number">
+        <input type="tel" class="input" id="prof-phone" placeholder="10-Digit Mobile Number *" inputmode="numeric" maxlength="10" required>
+        <input type="password" class="input" id="prof-pin" placeholder="4-Digit Secret PIN (e.g. 1234) *" inputmode="numeric" maxlength="6" required>
+        <input type="text" class="input" id="prof-name" placeholder="Aapka Naam (New Account ke liye)">
         <textarea class="textarea" id="prof-address" rows="2" placeholder="Default Delivery Address"></textarea>
-        <button type="submit" class="btn btn-primary">Save Details</button>
+        <input type="text" class="input" id="prof-landmark" placeholder="Landmark (e.g. Near Mandir / Dhruv Automobiles)">
+        <small id="prof-auth-msg" style="font-size:0.78rem; font-weight:700;"></small>
+        <button type="submit" class="btn btn-primary" id="prof-login-btn">Login / Create Account</button>
       </form>
+
+      <!-- Logged-in View: Saved Profile + Past Orders + 1-Tap Reorder -->
+      <div id="prof-account-view" class="panel-body hidden">
+        <div class="account-banner">
+          <div>
+            <strong id="acct-display-name" style="font-size:1rem;">Customer</strong>
+            <div id="acct-display-phone" style="font-size:0.8rem; opacity:0.9;"></div>
+          </div>
+          <span id="acct-welcome-pill" class="badge" style="background:#fef08a; color:#052e23;">WELCOME18 Ready</span>
+        </div>
+
+        <form id="prof-update-form" class="form-grid">
+          <input type="text" class="input" id="acct-edit-name" placeholder="Aapka Naam *" required>
+          <input type="text" class="input" id="acct-edit-landmark" placeholder="Landmark">
+          <textarea class="textarea full-col" id="acct-edit-address" rows="2" placeholder="Default Delivery Address *" required></textarea>
+          <button type="submit" class="btn btn-primary">Save Address</button>
+          <button type="button" class="btn btn-outline" id="prof-logout-btn">Logout</button>
+        </form>
+
+        <div>
+          <h3 id="acct-orders-heading" style="margin:0.35rem 0 0.5rem; font-size:0.94rem;">Past Medicine Orders (0)</h3>
+          <div id="prof-orders-list" style="display:grid; gap:0.55rem;"></div>
+        </div>
+      </div>
     </div>
   </div>
 
