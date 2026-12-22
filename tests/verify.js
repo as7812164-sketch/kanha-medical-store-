@@ -150,7 +150,8 @@ const sandbox = {
           byId["orders-modal"],
           byId["profile-modal"],
           byId["med-detail-modal"],
-          byId["success-modal"]
+          byId["success-modal"],
+          byId["welcome-popup-modal"]
         ];
       }
       return [];
@@ -173,23 +174,23 @@ assert.strictEqual(cfg.categories.length, 10, "Expected 10 categories");
 
 vm.runInNewContext(appJs, sandbox, { filename: "app.js" });
 
-assert.strictEqual(byId["hero-carousel-track"].children.length, 3);
-assert.strictEqual(byId["hero-carousel-dots"].children.length, 3);
+assert.strictEqual(byId["hero-carousel-track"].children.length, 4);
+assert.strictEqual(byId["hero-carousel-dots"].children.length, 4);
 assert.strictEqual(byId["hero-carousel-dots"].children[0].classList.contains("active"), true);
 byId["hero-carousel-dots"].children[2].click();
 assert.strictEqual(byId["hero-carousel-dots"].children[2].classList.contains("active"), true);
 assert.strictEqual(byId["hero-carousel-track"].style.transform, "translateX(-200%)");
 
 assert.strictEqual(byId["category-grid"].children.length, 10);
-assert.strictEqual(byId["category-grid"].children[0].children[0].children[0].src, "images/prod-medicines.jpg");
+assert.strictEqual(byId["category-grid"].children[0].children[0].children[0].src, "images/cat-medicines.jpg");
 assert.strictEqual(byId["bestseller-strip"].children.length, 12);
 assert.strictEqual(byId["medicine-grid"].children.length, cfg.medicines.length);
 assert.strictEqual(byId["hero-phone-text"].textContent, "+91 86877 64310");
 
-// Verify Slide 3 Shop Now filters to Baby Care, then Reset restores all items
-byId["hero-carousel-track"].children[2].children[0].children[3].click();
-assert(byId["active-filter-label"].textContent.includes("Baby Care"));
-assert.strictEqual(byId["medicine-grid"].children.length, 5);
+// Verify Slide 4 Shop 30% OFF filters to Surgical, then Reset restores all items
+byId["hero-carousel-track"].children[3].children[0].children[3].click();
+assert(byId["active-filter-label"].textContent.includes("Surgical"));
+assert.strictEqual(byId["medicine-grid"].children.length, 3);
 byId["reset-cat-btn"].click();
 assert.strictEqual(byId["medicine-grid"].children.length, cfg.medicines.length);
 

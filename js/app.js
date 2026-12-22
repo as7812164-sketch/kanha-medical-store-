@@ -183,10 +183,13 @@
       const ctaBtn = el("button", "btn-banner", slide.ctaText || "Shop Now");
       ctaBtn.type = "button";
       ctaBtn.addEventListener("click", () => {
+        if (slide.coupon) {
+          applyCouponCode(slide.coupon);
+        }
         state.selectedCategory = slide.targetCategory || "All";
         renderCategories();
         renderMedicines();
-        document.getElementById("catalog").scrollIntoView({ behavior: "smooth" });
+        document.getElementById(slide.coupon ? "best-sellers" : "catalog").scrollIntoView({ behavior: "smooth" });
       });
 
       copy.append(badge, heading, sub, ctaBtn);
@@ -297,6 +300,8 @@
     cfg.categories.forEach((cat) => {
       const btn = el("button", `cat-tile${state.selectedCategory === cat.id ? " active" : ""}`);
       btn.type = "button";
+      btn.dataset.catId = cat.id;
+      btn.setAttribute("data-cat-id", cat.id);
       btn.setAttribute("aria-pressed", String(state.selectedCategory === cat.id));
 
       const iconBox = el("div", "cat-icon-box");
@@ -311,9 +316,13 @@
         iconBox.innerHTML = getCategorySvg(cat.id, cat.color);
       }
 
+      const labelWrap = el("div", "cat-label-wrap");
       const label = el("span", "cat-label", cat.label);
-
-      btn.append(iconBox, label);
+      labelWrap.appendChild(label);
+      if (cat.id === "Surgical") {
+        labelWrap.appendChild(el("span", "cat-sub-mobile", "3M, Romsons, Masks & Dressing Kits • Hospital Grade"));
+      }
+      btn.append(iconBox, labelWrap);
       btn.addEventListener("click", () => {
         state.selectedCategory = state.selectedCategory === cat.id ? "All" : cat.id;
         renderCategories();
@@ -1419,6 +1428,19 @@
       applyCouponCode(document.getElementById("coupon-input").value);
     });
 
+    const popupClaimBtn = document.getElementById("popup-claim-btn");
+    if (popupClaimBtn) {
+      popupClaimBtn.addEventListener("click", () => {
+        applyCouponCode("WELCOME18");
+        closeAllPanels(false);
+        if (state.cart.length > 0) {
+          openCartDrawer();
+        } else {
+          document.getElementById("best-sellers").scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    }
+
     const concernWrap = document.getElementById("health-concerns");
     if (concernWrap) {
       concernWrap.addEventListener("click", (e) => {
@@ -1588,4 +1610,16 @@
   bindEvents();
   trackAdVisitOnce();
   syncFromServer();
+
+  // Auto-show Grand Welcome 18% OFF popup once per session on live HTTP loads
+  if (IS_HTTP) {
+    try {
+      if (!sessionStorage.getItem("kanha_welcome18_seen")) {
+        sessionStorage.setItem("kanha_welcome18_seen", "1");
+        setTimeout(() => openModal("welcome-popup-modal"), 850);
+      }
+    } catch (_) {
+      // Ignore storage restrictions
+    }
+  }
 })();

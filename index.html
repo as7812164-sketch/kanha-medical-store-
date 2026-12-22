@@ -12,9 +12,9 @@
   <meta property="og:image" content="https://kanha-medical-store.onrender.com/images/store-interior.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%2300897B'/%3E%3Cpath d='M15 8h6v7h7v6h-7v7h-6v-7H8v-6h7V8z' fill='%23FFFFFF'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/style.css">
-  <script defer src="js/store-config.js"></script>
-  <script defer src="js/app.js"></script>
+  <link rel="stylesheet" href="css/style.css?v=3">
+  <script defer src="js/store-config.js?v=3"></script>
+  <script defer src="js/app.js?v=3"></script>
 </head>
 <body>
 
@@ -112,13 +112,13 @@
           <div class="hero-carousel-track" id="hero-carousel-track" role="region" aria-label="Featured Offers Carousel">
             <article class="hero-slide">
               <div class="promo-copy">
-                <span class="banner-deal-tag" id="banner-badge">WINTER &amp; BABY • UP TO 20% OFF</span>
-                <h1 id="banner-title">Winter Immunity &amp; Baby Care</h1>
-                <p id="banner-subtitle">Chyawanprash, Pure Honey, Baby Diapers &amp; Himalaya Care</p>
-                <button type="button" class="btn-banner" id="banner-cta-btn">Shop Now</button>
+                <span class="banner-deal-tag" id="banner-badge">GRAND WELCOME &bull; CODE: WELCOME18</span>
+                <h1 id="banner-title">Flat 18% OFF + Free Delivery</h1>
+                <p id="banner-subtitle">First order 18% OFF &bull; Regular Meds Flat 15% OFF &bull; 10 KM Gorakhpur</p>
+                <button type="button" class="btn-banner" id="banner-cta-btn">Claim 18% OFF</button>
               </div>
               <div class="promo-art" aria-hidden="true">
-                <img id="banner-image" src="images/slide-winter-baby.png" alt="Winter Immunity and Baby Care Collection" class="banner-photo">
+                <img id="banner-image" src="images/hero-slide-welcome18.png" alt="Kanha Medical Store Welcome 18% OFF Collection" class="banner-photo">
               </div>
             </article>
           </div>
@@ -544,6 +544,29 @@
         </div>
         <a href="#" target="_blank" rel="noopener" class="btn btn-whatsapp hidden" id="success-wa-btn">WhatsApp Par Confirmation Bhejein</a>
         <button type="button" class="btn btn-outline" data-close-panel>Theek Hai, Continue Shopping</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WELCOME 18% GRAND OFFER POPUP -->
+  <div class="modal" id="welcome-popup-modal" role="dialog" aria-modal="true" aria-labelledby="wp-title" aria-hidden="true">
+    <div class="modal-card welcome-popup-card">
+      <button type="button" class="wp-close-btn" data-close-panel aria-label="Close offer popup">&times;</button>
+      <div class="wp-hero">
+        <span class="wp-badge">GORAKHPUR GRAND OFFER</span>
+        <h2 id="wp-title">GET FLAT 18% OFF</h2>
+        <p class="wp-sub">+ FREE Home Delivery (10 KM Radius)</p>
+        <div class="wp-code-pill">USE CODE: <strong>WELCOME18</strong></div>
+        <div class="wp-brands-row" aria-hidden="true">
+          <img src="images/products/med-dolo-650.jpg" alt="Dolo 650">
+          <img src="images/products/baby-pampers-m.jpg" alt="Pampers">
+          <img src="images/products/win-chyawanprash.jpg" alt="Chyawanprash">
+          <img src="images/products/pers-dettol-550.jpg" alt="Dettol">
+          <img src="images/products/surg-dressing-kit.jpg" alt="Surgical">
+        </div>
+        <p class="wp-note">First Order: <b>18% OFF</b> &bull; Regular Meds &amp; Ayurveda: <b>Flat 15% OFF</b> &bull; Surgical: <b>30% OFF</b></p>
+        <button type="button" class="wp-claim-btn" id="popup-claim-btn">Claim 18% OFF &amp; Shop Now</button>
+        <button type="button" class="wp-skip-btn" data-close-panel>Maybe Later</button>
       </div>
     </div>
   </div>

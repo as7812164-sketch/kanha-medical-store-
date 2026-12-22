@@ -46,7 +46,7 @@ def test_store_info_and_health(client: TestClient):
     assert len(data["categories"]) == 10
     assert len(data["medicines"]) == 48
     assert len(data["bestSellerIds"]) == 12
-    assert len(data["store"]["promoSlides"]) == 3
+    assert len(data["store"]["promoSlides"]) == 4
 
 
 def test_callback_lead_with_instagram_utm(client: TestClient):
@@ -201,6 +201,10 @@ def test_studio_images_and_css_served(client: TestClient):
         "owner-akash.jpg",
         "store-interior.jpg",
         "store-front.jpg",
+        "cat-medicines.jpg",
+        "cat-surgical.jpg",
+        "hero-slide-welcome18.png",
+        "hero-slide-surgical.png",
     ]:
         r = client.get(f"/images/{name}")
         assert r.status_code == 200, f"Missing image {name}"

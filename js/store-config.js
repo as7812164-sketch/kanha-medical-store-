@@ -35,55 +35,66 @@ window.STORE_CONFIG = {
   },
 
   promoBanner: {
-    badge: "WINTER & BABY • UP TO 20% OFF",
-    title: "Winter Immunity & Baby Care",
-    subtitle: "Chyawanprash, Pure Honey, Baby Diapers & Himalaya Care",
-    ctaText: "Shop Now",
-    targetCategory: "Winter Essentials",
-    image: "images/slide-winter-baby.png"
+    badge: "GRAND WELCOME • CODE: WELCOME18",
+    title: "Flat 18% OFF + Free Delivery",
+    subtitle: "First order 18% OFF • Regular Meds Flat 15% OFF • 10 KM Gorakhpur",
+    ctaText: "Claim 18% OFF",
+    targetCategory: "All",
+    coupon: "WELCOME18",
+    image: "images/hero-slide-welcome18.png"
   },
 
   promoSlides: [
     {
       id: "slide-1",
-      badge: "WINTER & BABY • UP TO 20% OFF",
-      title: "Winter Immunity & Baby Care",
-      subtitle: "Chyawanprash, Pure Honey, Baby Diapers & Himalaya Care",
-      ctaText: "Shop Now",
-      targetCategory: "Winter Essentials",
-      image: "images/slide-winter-baby.png"
+      badge: "GRAND WELCOME • CODE: WELCOME18",
+      title: "Flat 18% OFF + Free Delivery",
+      subtitle: "First order 18% OFF • Regular Meds Flat 15% OFF • 10 KM Gorakhpur",
+      ctaText: "Claim 18% OFF",
+      targetCategory: "All",
+      coupon: "WELCOME18",
+      image: "images/hero-slide-welcome18.png"
     },
     {
       id: "slide-2",
-      badge: "IMMUNITY COMBO • FLAT 18% OFF",
-      title: "Chyawanprash & Honey Combo",
-      subtitle: "Dabur Chyawanprash 950g + Pure Honey 500g — winter shield!",
-      ctaText: "Shop Now",
+      badge: "WINTER & BABY SPECIAL",
+      title: "Winter Immunity & Baby Care",
+      subtitle: "Chyawanprash, Vicks, Zandu Balm & MamyPoko Pants",
+      ctaText: "Shop Winter",
       targetCategory: "Winter Essentials",
-      image: "images/slide-chyawanprash-honey.png"
+      image: "images/hero-slide-winter.png"
     },
     {
       id: "slide-3",
-      badge: "BABY & HIMALAYA • UP TO 20% OFF",
-      title: "Baby Diapers & Himalaya Care",
-      subtitle: "Pampers, MamyPoko Pants, Baby Lotion & Himalaya Essentials",
+      badge: "BP & SUGAR • FLAT 15% OFF",
+      title: "Daily Meds & 28-Day Refill",
+      subtitle: "Telma, Glycomet, Omron BP & Accu-Chek Sugar Machine",
       ctaText: "Shop Now",
-      targetCategory: "Baby Care",
-      image: "images/slide-diapers-himalaya.png"
+      targetCategory: "Senior Care",
+      image: "images/hero-slide-bpsugar.png"
+    },
+    {
+      id: "slide-4",
+      badge: "HOSPITAL GRADE • FLAT 30% OFF",
+      title: "Surgical Items Flat 30% OFF",
+      subtitle: "3M Micropore, Romsons IV Cannula, Masks & Dressing Kits",
+      ctaText: "Shop 30% OFF",
+      targetCategory: "Surgical",
+      image: "images/hero-slide-surgical.png"
     }
   ],
 
   categoryImages: {
-    "Medicines": "images/prod-medicines.jpg",
-    "Baby Care": "images/prod-baby.jpg",
-    "Personal Care": "images/prod-personal.jpg",
-    "Winter Essentials": "images/prod-winter.jpg",
-    "Wellness": "images/prod-wellness.jpg",
-    "Ayurveda": "images/prod-ayurveda.jpg",
-    "Senior Care": "images/prod-senior.jpg",
-    "Nutrition": "images/prod-nutrition.jpg",
-    "Devices": "images/prod-devices.jpg",
-    "Surgical": "images/prod-wellness.jpg"
+    "Medicines": "images/cat-medicines.jpg",
+    "Baby Care": "images/cat-baby.jpg",
+    "Personal Care": "images/cat-personal.jpg",
+    "Winter Essentials": "images/cat-winter.jpg",
+    "Wellness": "images/cat-wellness.jpg",
+    "Ayurveda": "images/cat-ayurveda.jpg",
+    "Senior Care": "images/cat-senior.jpg",
+    "Nutrition": "images/cat-nutrition.jpg",
+    "Devices": "images/cat-devices.jpg",
+    "Surgical": "images/cat-surgical.jpg"
   },
 
   offers: [
@@ -111,16 +122,16 @@ window.STORE_CONFIG = {
   ],
 
   categories: [
-    { id: "Medicines", label: "Medicines", bg: "#CCFBF1", color: "#0F766E", image: "images/prod-medicines.jpg" },
-    { id: "Baby Care", label: "Baby Care", bg: "#DBEAFE", color: "#2563EB", image: "images/prod-baby.jpg" },
-    { id: "Personal Care", label: "Personal Care", bg: "#FCE7F3", color: "#DB2777", image: "images/prod-personal.jpg" },
-    { id: "Winter Essentials", label: "Winter Care", bg: "#FFEDD5", color: "#EA580C", image: "images/prod-winter.jpg" },
-    { id: "Wellness", label: "Wellness", bg: "#DCFCE7", color: "#16A34A", image: "images/prod-wellness.jpg" },
-    { id: "Ayurveda", label: "Himalaya & Herb", bg: "#FEE2E2", color: "#DC2626", image: "images/prod-ayurveda.jpg" },
-    { id: "Senior Care", label: "BP & Sugar", bg: "#EDE9FE", color: "#7C3AED", image: "images/prod-senior.jpg" },
-    { id: "Nutrition", label: "Nutrition", bg: "#FEF9C3", color: "#CA8A04", image: "images/prod-nutrition.jpg" },
-    { id: "Devices", label: "BP & Devices", bg: "#E2E8F0", color: "#334155", image: "images/prod-bp-machine.jpg" },
-    { id: "Surgical", label: "Surgical 30%", bg: "#FEE2E2", color: "#DC2626", image: "images/prod-wellness.jpg" }
+    { id: "Medicines", label: "Medicines", bg: "#CCFBF1", color: "#0F766E", image: "images/cat-medicines.jpg" },
+    { id: "Baby Care", label: "Baby Care", bg: "#DBEAFE", color: "#2563EB", image: "images/cat-baby.jpg" },
+    { id: "Personal Care", label: "Personal Care", bg: "#FCE7F3", color: "#DB2777", image: "images/cat-personal.jpg" },
+    { id: "Winter Essentials", label: "Winter Care", bg: "#FFEDD5", color: "#EA580C", image: "images/cat-winter.jpg" },
+    { id: "Wellness", label: "Wellness", bg: "#DCFCE7", color: "#16A34A", image: "images/cat-wellness.jpg" },
+    { id: "Ayurveda", label: "Himalaya & Herb", bg: "#FEE2E2", color: "#DC2626", image: "images/cat-ayurveda.jpg" },
+    { id: "Senior Care", label: "BP & Sugar", bg: "#EDE9FE", color: "#7C3AED", image: "images/cat-senior.jpg" },
+    { id: "Nutrition", label: "Nutrition", bg: "#FEF9C3", color: "#CA8A04", image: "images/cat-nutrition.jpg" },
+    { id: "Devices", label: "BP & Devices", bg: "#E2E8F0", color: "#334155", image: "images/cat-devices.jpg" },
+    { id: "Surgical", label: "Surgical 30%", bg: "#FEE2E2", color: "#DC2626", image: "images/cat-surgical.jpg" }
   ],
 
   bestSellerIds: [
