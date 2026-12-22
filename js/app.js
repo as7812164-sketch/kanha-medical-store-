@@ -1256,7 +1256,7 @@
       fd.append("customer_pin", (document.getElementById("cart-pin") && document.getElementById("cart-pin").value.trim()) || "");
 
       const resp = await fetch("/api/orders", { method: "POST", body: fd });
-      const data = await resp.json();
+      const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
         const msg = data.detail || "Please valid details check karein.";
         if (msg.toUpperCase().includes("WELCOME18")) {
@@ -1286,7 +1286,7 @@
         whatsappUrl: data.whatsappUrl
       });
     } catch (_) {
-      openWhatsAppWithOrder(payload);
+      showToast("Network slow hai — kripya 'Place Free Delivery Order' dobara dabayein (ya WhatsApp button use karein).");
     } finally {
       btn.disabled = false;
     }

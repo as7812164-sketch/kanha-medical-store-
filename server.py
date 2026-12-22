@@ -541,15 +541,22 @@ async def create_order(
     lines.append("Admin CRM: https://kanha-medical-store.onrender.com/admin")
 
     alert_text = "\n".join(lines)
-    if rx_filename:
-        await notify.send_telegram_photo(app_config.UPLOAD_DIR / rx_filename, caption=alert_text)
-    else:
-        await notify.send_telegram_alert(alert_text)
-        if item_photos:
-            await notify.send_telegram_media_group(
-                item_photos,
-                caption=f"Product photos for Order {order['order_code']} ({order['customer_name']})",
-            )
+
+    async def _dispatch_tg() -> None:
+        try:
+            if rx_filename:
+                await notify.send_telegram_photo(app_config.UPLOAD_DIR / rx_filename, caption=alert_text)
+            else:
+                await notify.send_telegram_alert(alert_text)
+                if item_photos:
+                    await notify.send_telegram_media_group(
+                        item_photos,
+                        caption=f"Product photos for Order {order['order_code']} ({order['customer_name']})",
+                    )
+        except Exception:
+            pass
+
+    asyncio.create_task(_dispatch_tg())
     return {"ok": True, "order": order, "whatsappUrl": whatsapp_url}
 
 
