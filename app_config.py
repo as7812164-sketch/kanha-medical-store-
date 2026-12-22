@@ -32,14 +32,14 @@ STORE_META = {
     "tagline": "100% Genuine Medicines & Free Home Delivery (10 KM)",
     "whatsappNumber": os.getenv("KANHA_WHATSAPP_NUMBER", "918687764310"),
     "phoneDisplay": os.getenv("KANHA_PHONE_DISPLAY", "+91 86877 64310"),
-    "email": os.getenv("KANHA_EMAIL", "care@kanhamedical.example"),
-    "drugLicenseNo": os.getenv("KANHA_DRUG_LICENSE", "DL-DEMO-20B/21B-00412"),
-    "pharmacistName": os.getenv("KANHA_PHARMACIST_NAME", "Registered Pharmacist"),
-    "address": "Sports College Road, Near Dhruv Value Automobiles, Gorakhpur, Uttar Pradesh",
-    "landmark": "Near Dhruv Value Automobiles, Sports College Road, Gorakhpur",
+    "email": os.getenv("KANHA_EMAIL", "care@kanhamedical.in"),
+    "drugLicenseNo": os.getenv("KANHA_DRUG_LICENSE", "UP Drug License Verified (Form 20 / 21)"),
+    "pharmacistName": os.getenv("KANHA_PHARMACIST_NAME", "Akash Kumar (Owner & Pharmacist)"),
+    "address": "Sports College Road, Jungle Nakaha No. 2, Bhagwanpur (Near Dhruv Value Automobiles), Gorakhpur - 273004, UP",
+    "landmark": "Near Dhruv Value Automobiles, Sports College Road, Bhagwanpur, Gorakhpur",
     "timings": {
-        "days": "Monday – Sunday (All 7 Days Open)",
-        "hoursDisplay": "8:00 AM – 10:30 PM",
+        "days": "Open All 7 Days • 24×7 Emergency Support",
+        "hoursDisplay": "8:00 AM – 10:30 PM (24 Hr On Call)",
         "openHour24": 8.0,
         "closeHour24": 22.5,
         "emergencyNote": "Urgent night orders ke liye WhatsApp ya call karein",
@@ -104,6 +104,7 @@ CATEGORY_IMAGES = {
     "Senior Care": "images/prod-senior.jpg",
     "Nutrition": "images/prod-nutrition.jpg",
     "Devices": "images/prod-devices.jpg",
+    "Surgical": "images/prod-wellness.jpg",
 }
 
 MEDICINE_IMAGES = {
@@ -121,6 +122,7 @@ CATEGORIES = [
     {"id": "Senior Care", "label": "BP & Sugar", "bg": "#EDE9FE", "color": "#7C3AED", "image": "images/prod-senior.jpg"},
     {"id": "Nutrition", "label": "Nutrition", "bg": "#FEF9C3", "color": "#CA8A04", "image": "images/prod-nutrition.jpg"},
     {"id": "Devices", "label": "BP & Devices", "bg": "#E2E8F0", "color": "#334155", "image": "images/prod-bp-machine.jpg"},
+    {"id": "Surgical", "label": "Surgical 30%", "bg": "#FEE2E2", "color": "#DC2626", "image": "images/prod-wellness.jpg"},
 ]
 
 OFFERS = [
@@ -147,7 +149,7 @@ OFFERS = [
     },
 ]
 
-# 44 curated fast-selling medicines, Baby Care, Himalaya/Ayurveda, OTC & Devices
+# 48 curated fast-selling medicines, Baby Care, Himalaya/Ayurveda, Surgical (30% OFF), Vet & Devices
 SEED_MEDICINES = [
     # Medicines
     ("med-dolo-650", "Dolo 650 Tablet", "Paracetamol IP 650 mg (Fever & Pain)", "Micro Labs", "Medicines", "Strip of 15 Tablets", 36, 30, 0),
@@ -191,6 +193,7 @@ SEED_MEDICINES = [
     ("ayur-liv52", "Himalaya Liv.52 DS", "Double Strength Herbal Liver Care Formula", "Himalaya Wellness", "Ayurveda", "Bottle of 60 Tablets", 210, 178, 0),
     ("ayur-honitus", "Dabur Honitus Cough Syrup", "Honey + Tulsi + Mulethi Herbal Cough Relief", "Dabur", "Ayurveda", "Bottle of 100 ml", 120, 102, 0),
     ("ayur-giloy", "Baidyanath Giloy Juice", "Natural Immunity & Fever Recovery Juice", "Baidyanath", "Ayurveda", "Bottle of 500 ml", 220, 185, 0),
+    ("vet-calcium-1l", "Pashu Calcium & Mineral Tonic (Vet)", "Veterinary Milk & Bone Strength Supplement", "VetCare India", "Ayurveda", "Bottle of 1 Litre", 280, 224, 0),
 
     # Senior Care (BP & Sugar Regulars)
     ("sen-shelcal-500", "Shelcal 500 Tablet", "Calcium 500 mg + Vitamin D3 250 IU", "Torrent Pharma", "Senior Care", "Strip of 15 Tablets", 158, 134, 0),
@@ -210,6 +213,11 @@ SEED_MEDICINES = [
     ("dev-accu-chek", "Accu-Chek Active 50 Strips", "Blood Glucose Test Strips", "Roche Diabetes", "Devices", "Box of 50 Strips", 1099, 925, 0),
     ("dev-thermometer", "Dr. Morepen Thermometer", "Digital Clinical Fever Thermometer", "Morepen Labs", "Devices", "1 Unit (With Case)", 195, 159, 0),
     ("dev-oximeter", "Dr. Trust Pulse Oximeter", "Fingertip SpO2 & Pulse Rate Monitor", "Dr. Trust", "Devices", "1 Unit + Batteries", 1499, 1199, 0),
+
+    # Surgical Items (30% OFF)
+    ("surg-dressing-kit", "Sterile Surgical Dressing & Bandage Kit", "Gauze + Micropore Tape + Antiseptic Pad (30% OFF)", "Romsons / 3M", "Surgical", "Complete Dressing Pack", 200, 140, 0),
+    ("surg-iv-cannula", "Romsons IV Cannula & Infusion Set", "Sterile Disposable Surgical Set (30% OFF)", "Romsons", "Surgical", "Pack of 2 Sets", 180, 126, 0),
+    ("surg-n95-mask", "3-Ply Surgical & N95 Mask Pack", "Hospital Grade Melt-Blown Protection (30% OFF)", "3M / Kare", "Surgical", "Box of 20 Masks", 250, 175, 0),
 ]
 
 BEST_SELLER_IDS = [

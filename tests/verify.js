@@ -169,7 +169,7 @@ const cfg = sandbox.STORE_CONFIG;
 assert.strictEqual(cfg.storeName, "Kanha Medical Store");
 assert(cfg.address.includes("Near Dhruv Value Automobiles"), "Address must include Near Dhruv Value Automobiles");
 assert.strictEqual(cfg.delivery.radiusKm, 10, "Delivery radius should be 10 km");
-assert.strictEqual(cfg.categories.length, 9, "Expected 9 categories");
+assert.strictEqual(cfg.categories.length, 10, "Expected 10 categories");
 
 vm.runInNewContext(appJs, sandbox, { filename: "app.js" });
 
@@ -180,7 +180,7 @@ byId["hero-carousel-dots"].children[2].click();
 assert.strictEqual(byId["hero-carousel-dots"].children[2].classList.contains("active"), true);
 assert.strictEqual(byId["hero-carousel-track"].style.transform, "translateX(-200%)");
 
-assert.strictEqual(byId["category-grid"].children.length, 9);
+assert.strictEqual(byId["category-grid"].children.length, 10);
 assert.strictEqual(byId["category-grid"].children[0].children[0].children[0].src, "images/prod-medicines.jpg");
 assert.strictEqual(byId["bestseller-strip"].children.length, 12);
 assert.strictEqual(byId["medicine-grid"].children.length, cfg.medicines.length);
@@ -209,17 +209,22 @@ assert.strictEqual(byId["medicine-grid"].children.length, 1);
 byId["clear-search-btn"].click();
 assert.strictEqual(byId["medicine-grid"].children.length, cfg.medicines.length);
 
-// Sort by Top % OFF
+// Sort by Top % OFF (Surgical 30% OFF leads)
 byId["sort-discount-btn"].click();
-assert.strictEqual(byId["medicine-grid"].children[0].children[0].children[1].textContent, "20% OFF");
+assert.strictEqual(byId["medicine-grid"].children[0].children[0].children[1].textContent, "30% OFF");
 byId["sort-discount-btn"].click(); // restore default order
 
-// Cart add & FREE 10 KM delivery math
+// Cart add & FREE 10 KM delivery + WELCOME15 coupon math
 byId["medicine-grid"].children[0].children[2].children[1].click(); // Dolo 650 x 1
 assert.strictEqual(byId["cart-badge"].textContent, "1");
 assert.strictEqual(byId["sum-subtotal"].textContent, "₹30");
 assert.strictEqual(byId["sum-delivery"].textContent, "FREE");
 assert.strictEqual(byId["sum-total"].textContent, "₹30");
+
+byId["coupon-input"].value = "WELCOME15";
+byId["apply-coupon-btn"].click();
+assert.strictEqual(byId["sum-discount"].textContent, "−₹5");
+assert.strictEqual(byId["sum-total"].textContent, "₹25");
 
 // WhatsApp direct fallback check (file:// mode)
 byId["cart-name"].value = "Akash";

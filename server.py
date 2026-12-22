@@ -322,6 +322,7 @@ async def create_order(
     ad_source: str = Form("direct"),
     utm_campaign: str = Form(""),
     course_days: int = Form(0),
+    coupon_code: str = Form(""),
     rx_file: UploadFile | None = File(None),
 ) -> dict[str, Any]:
     if len(db.normalize_phone(phone)) < 10:
@@ -356,6 +357,7 @@ async def create_order(
         ad_source=ad_source,
         utm_campaign=utm_campaign,
         course_days=max(0, min(90, int(course_days))),
+        coupon_code=coupon_code,
     )
     if order_type == "cart" and not order["items"]:
         raise HTTPException(status_code=400, detail="No valid medicines found in cart")

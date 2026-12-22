@@ -3,8 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kanha Medical Store — Sports College Road, Near Dhruv Value Automobiles, Gorakhpur</title>
-  <meta name="description" content="Kanha Medical Store, Sports College Road, Near Dhruv Value Automobiles, Gorakhpur: Free Home Delivery (10 KM), Parcha Upload &amp; 28-Day Monthly Refill Service (+91 86877 64310).">
+  <title>Kanha Medical Store — Sports College Road, Bhagwanpur, Gorakhpur</title>
+  <meta name="description" content="Kanha Medical Store, Sports College Road, Jungle Nakaha No. 2, Bhagwanpur, Gorakhpur: 15-20% OFF Medicines, 30% OFF Surgical, Free Home Delivery (10 KM) &amp; 28-Day Refill (+91 86877 64310).">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kanha Medical Store — 15-20% OFF Meds | 30% OFF Surgical | Free 10 KM Delivery">
+  <meta property="og:description" content="Sports College Road, Bhagwanpur, Gorakhpur. English, Ayurvedic, Veterinary &amp; BRD/KGMU/AIIMS/Medanta/Sahara Hospital medicines. Order online or upload Parcha.">
+  <meta property="og:url" content="https://kanha-medical-store.onrender.com/">
+  <meta property="og:image" content="https://kanha-medical-store.onrender.com/images/store-interior.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%2300897B'/%3E%3Cpath d='M15 8h6v7h7v6h-7v7h-6v-7H8v-6h7V8z' fill='%23FFFFFF'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
   <script defer src="js/store-config.js"></script>
@@ -77,6 +83,15 @@
     </div>
   </header>
 
+  <!-- 1B. GORAKHPUR SERVICE & HOSPITAL TRUST BAR (Tata 1mg Inspired) -->
+  <div class="service-trust-strip" role="note">
+    <div class="container service-trust-inner">
+      <span>&#128205; <b>Gorakhpur (10 KM)</b> Free Delivery (30–45 Min)</span>
+      <span>&#127973; <b>BRD, KGMU, AIIMS, Medanta &amp; Sahara</b> Meds</span>
+      <span>&#128020; <b>Surgical 30% OFF</b> &bull; Pashu (Vet) Dawai</span>
+    </div>
+  </div>
+
   <main id="top" class="container main-content">
 
     <!-- 2. HERO 3-SLIDE EMERALD OFFER CAROUSEL + DUAL ACTION PILLS -->
@@ -143,6 +158,17 @@
         <div class="category-grid" id="category-grid">
           <!-- Populated dynamically from STORE_CONFIG.categories -->
         </div>
+      </div>
+
+      <!-- 3A. SHOP BY HEALTH CONCERN (Tata 1mg Style Quick Filter Pills) -->
+      <div class="concern-strip" id="health-concerns" aria-label="Shop by Health Concern">
+        <button type="button" class="concern-pill" data-concern-cat="Medicines">&#127777; Fever &amp; Pain</button>
+        <button type="button" class="concern-pill" data-concern-cat="Senior Care">&#129656; BP &amp; Sugar</button>
+        <button type="button" class="concern-pill" data-concern-cat="Surgical">&#129657; Surgical (30% OFF)</button>
+        <button type="button" class="concern-pill" data-concern-cat="Baby Care">&#127868; Baby &amp; Mom</button>
+        <button type="button" class="concern-pill" data-concern-cat="Winter Essentials">&#129398; Winter &amp; Cough</button>
+        <button type="button" class="concern-pill" data-concern-cat="Ayurveda">&#127807; Ayurveda &amp; Vet</button>
+        <button type="button" class="concern-pill" data-concern-cat="Devices">&#129658; BP &amp; Sugar Devices</button>
       </div>
     </section>
 
@@ -231,7 +257,14 @@
 
       <div class="store-info-grid">
         <div class="info-card">
-          <strong id="info-store-name">Kanha Medical Store</strong>
+          <div class="owner-badge-row">
+            <img src="images/owner-akash.jpg" alt="Akash Kumar — Owner &amp; Pharmacist" class="owner-avatar">
+            <div>
+              <strong id="info-store-name">Kanha Medical Store</strong>
+              <span class="owner-verified-pill">&#9989; Verified Local Pharmacy &bull; Akash Kumar</span>
+            </div>
+          </div>
+          <img src="images/store-interior.jpg" alt="Kanha Medical Store Real Counter &amp; Medicine Stock" class="store-photo-hero" loading="lazy">
           <ul class="info-list">
             <li>
               <span>Address</span>
@@ -336,9 +369,18 @@
     <div class="panel-body">
       <div id="cart-items-list"></div>
 
+      <div class="coupon-box hidden" id="cart-coupon-box">
+        <div class="coupon-row">
+          <input type="text" class="input" id="coupon-input" placeholder="Promo Code (e.g. WELCOME15)">
+          <button type="button" class="btn btn-outline" id="apply-coupon-btn">Apply</button>
+        </div>
+        <small id="coupon-status-text" class="coupon-status"></small>
+      </div>
+
       <div class="summary-box hidden" id="cart-summary-box">
         <div class="summary-row"><span>Items Subtotal</span><strong id="sum-subtotal">₹0</strong></div>
         <div class="summary-row"><span>Your MRP Savings</span><strong id="sum-savings" style="color:#16a34a;">₹0</strong></div>
+        <div class="summary-row hidden" id="sum-discount-row"><span>Coupon (WELCOME15)</span><strong id="sum-discount" style="color:#15803d;">−₹0</strong></div>
         <div class="summary-row"><span>Delivery Charge</span><strong id="sum-delivery">₹0</strong></div>
         <div class="summary-row total"><span>Payable Total</span><span id="sum-total">₹0</span></div>
       </div>

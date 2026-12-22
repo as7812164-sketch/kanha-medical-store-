@@ -30,6 +30,7 @@
     serverSearchHits: [],
     activeSlide: 0,
     carouselTimer: null,
+    couponCode: "",
     cart: loadJson(STORAGE_KEYS.cart, []),
     orders: loadJson(STORAGE_KEYS.orders, []),
     profile: loadJson(STORAGE_KEYS.profile, { name: "", phone: "", address: "" }),
@@ -564,8 +565,40 @@
 
     const savings = Math.max(0, mrpTotal - subtotal);
     const delivery = subtotal === 0 || subtotal >= cfg.delivery.freeAbove ? 0 : cfg.delivery.fee;
-    const total = subtotal + delivery;
-    return { detailedItems, subtotal, savings, delivery, total };
+    const promoDiscount = state.couponCode === "WELCOME15" && subtotal > 0
+      ? Math.round(Math.min(subtotal * 0.15, 150))
+      : 0;
+    const total = Math.max(0, subtotal - promoDiscount) + delivery;
+    return { detailedItems, subtotal, savings, delivery, promoDiscount, total };
+  }
+
+  function applyCouponCode(rawCode) {
+    const code = (rawCode || "").trim().toUpperCase();
+    const statusEl = document.getElementById("coupon-status-text");
+    const inputEl = document.getElementById("coupon-input");
+    if (!code) {
+      state.couponCode = "";
+      if (statusEl) statusEl.textContent = "";
+      renderCart();
+      return;
+    }
+    if (code === "WELCOME15") {
+      state.couponCode = "WELCOME15";
+      if (inputEl) inputEl.value = "WELCOME15";
+      if (statusEl) {
+        statusEl.style.color = "#15803d";
+        statusEl.textContent = "WELCOME15 Applied: 15% Extra OFF (up to ₹150)!";
+      }
+      renderCart();
+      showToast("WELCOME15 discount applied!");
+    } else {
+      state.couponCode = "";
+      if (statusEl) {
+        statusEl.style.color = "#dc2626";
+        statusEl.textContent = "Valid code: WELCOME15 (15% OFF on first order)";
+      }
+      renderCart();
+    }
   }
 
   function renderCart() {
@@ -573,14 +606,16 @@
     document.getElementById("cart-badge").textContent = String(totalCount);
 
     const listEl = document.getElementById("cart-items-list");
+    const couponBox = document.getElementById("cart-coupon-box");
     const sumBox = document.getElementById("cart-summary-box");
     const formEl = document.getElementById("cart-checkout-form");
     const footerEl = document.getElementById("cart-footer");
 
-    const { detailedItems, subtotal, savings, delivery, total } = calculateCartTotals();
+    const { detailedItems, subtotal, savings, delivery, promoDiscount, total } = calculateCartTotals();
     listEl.innerHTML = "";
 
     if (detailedItems.length === 0) {
+      if (couponBox) couponBox.classList.add("hidden");
       sumBox.classList.add("hidden");
       formEl.classList.add("hidden");
       footerEl.classList.add("hidden");
@@ -595,6 +630,7 @@
       return;
     }
 
+    if (couponBox) couponBox.classList.remove("hidden");
     sumBox.classList.remove("hidden");
     formEl.classList.remove("hidden");
     footerEl.classList.remove("hidden");
@@ -624,6 +660,16 @@
 
     document.getElementById("sum-subtotal").textContent = `₹${subtotal}`;
     document.getElementById("sum-savings").textContent = `−₹${savings}`;
+    const discRow = document.getElementById("sum-discount-row");
+    const discVal = document.getElementById("sum-discount");
+    if (discRow && discVal) {
+      if (promoDiscount > 0) {
+        discRow.classList.remove("hidden");
+        discVal.textContent = `−₹${promoDiscount}`;
+      } else {
+        discRow.classList.add("hidden");
+      }
+    }
     document.getElementById("sum-delivery").textContent = delivery === 0 ? "FREE" : `₹${delivery}`;
     document.getElementById("sum-total").textContent = `₹${total}`;
   }
@@ -1090,6 +1136,7 @@
       fd.append("ad_source", state.utm.ad_source);
       fd.append("utm_campaign", state.utm.utm_campaign);
       fd.append("course_days", String(payload.courseDays));
+      fd.append("coupon_code", state.couponCode || "");
 
       const resp = await fetch("/api/orders", { method: "POST", body: fd });
       const data = await resp.json();
@@ -1138,6 +1185,7 @@
       fd.append("ad_source", state.utm.ad_source);
       fd.append("utm_campaign", state.utm.utm_campaign);
       fd.append("course_days", String(payload.courseDays));
+      fd.append("coupon_code", state.couponCode || "");
       if (state.rxFile) fd.append("rx_file", state.rxFile);
 
       const resp = await fetch("/api/orders", { method: "POST", body: fd });
@@ -1359,9 +1407,29 @@
     });
 
     document.getElementById("welcome-shop-btn").addEventListener("click", () => {
-      showToast("WELCOME15 Offer Applied! Best sellers check karein");
-      document.getElementById("best-sellers").scrollIntoView({ behavior: "smooth" });
+      applyCouponCode("WELCOME15");
+      if (state.cart.length > 0) {
+        openCartDrawer();
+      } else {
+        document.getElementById("best-sellers").scrollIntoView({ behavior: "smooth" });
+      }
     });
+
+    document.getElementById("apply-coupon-btn").addEventListener("click", () => {
+      applyCouponCode(document.getElementById("coupon-input").value);
+    });
+
+    const concernWrap = document.getElementById("health-concerns");
+    if (concernWrap) {
+      concernWrap.addEventListener("click", (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest("[data-concern-cat]") : null;
+        if (!btn) return;
+        state.selectedCategory = btn.getAttribute("data-concern-cat") || "All";
+        renderCategories();
+        renderMedicines();
+        document.getElementById("catalog").scrollIntoView({ behavior: "smooth" });
+      });
+    }
 
     document.addEventListener("click", (e) => {
       const wrap = document.querySelector(".header-search-wrap");

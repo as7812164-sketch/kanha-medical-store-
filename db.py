@@ -245,6 +245,7 @@ def create_order_record(
     ad_source: str = "direct",
     utm_campaign: str = "",
     course_days: int = 0,
+    coupon_code: str = "",
     manual_total: float | None = None,
     db_path: Path | None = None,
 ) -> dict[str, Any]:
@@ -293,6 +294,8 @@ def create_order_record(
             verified_items = items
 
         delivery_cfg = app_config.STORE_META["delivery"]
+        clean_coupon = (coupon_code or "").strip().upper()
+        final_notes = (notes or "").strip()
         if manual_total is not None:
             subtotal = round(float(manual_total), 2)
             delivery_fee = 0.0
@@ -301,7 +304,12 @@ def create_order_record(
             free_above = float(delivery_cfg["freeAbove"])
             fee = float(delivery_cfg["fee"])
             delivery_fee = 0.0 if (subtotal == 0 or subtotal >= free_above) else fee
-            total = round(subtotal + delivery_fee, 2)
+            promo_discount = 0.0
+            if order_type == "cart" and clean_coupon == "WELCOME15" and subtotal > 0:
+                promo_discount = round(min(subtotal * 0.15, 150.0), 2)
+                tag = f"[Coupon: WELCOME15 -Rs {int(promo_discount)}]"
+                final_notes = f"{final_notes} {tag}".strip()
+            total = round(max(0.0, subtotal - promo_discount) + delivery_fee, 2)
 
         due_date, refill_status = compute_refill_due_date(course_days)
         order_code = f"KMS-{secrets.token_hex(3).upper()}"
@@ -329,7 +337,7 @@ def create_order_record(
                 total,
                 payment_method.strip() or "UPI / Cash on Delivery",
                 rx_filename,
-                notes.strip(),
+                final_notes,
                 clean_source,
                 (utm_campaign or "").strip()[:80],
                 int(course_days),

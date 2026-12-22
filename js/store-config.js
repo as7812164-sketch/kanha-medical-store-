@@ -8,16 +8,16 @@ window.STORE_CONFIG = {
   tagline: "100% Genuine Medicines & Free Home Delivery (10 KM)",
   whatsappNumber: "918687764310",
   phoneDisplay: "+91 86877 64310",
-  email: "care@kanhamedical.example",
+  email: "care@kanhamedical.in",
 
-  drugLicenseNo: "DL-DEMO-20B/21B-00412",
-  pharmacistName: "Registered Pharmacist",
-  address: "Sports College Road, Near Dhruv Value Automobiles, Gorakhpur, Uttar Pradesh",
-  landmark: "Near Dhruv Value Automobiles, Sports College Road, Gorakhpur",
+  drugLicenseNo: "UP Drug License Verified (Form 20 / 21)",
+  pharmacistName: "Akash Kumar (Owner & Pharmacist)",
+  address: "Sports College Road, Jungle Nakaha No. 2, Bhagwanpur (Near Dhruv Value Automobiles), Gorakhpur - 273004, UP",
+  landmark: "Near Dhruv Value Automobiles, Sports College Road, Bhagwanpur, Gorakhpur",
 
   timings: {
-    days: "Monday – Sunday (All 7 Days Open)",
-    hoursDisplay: "8:00 AM – 10:30 PM",
+    days: "Open All 7 Days • 24×7 Emergency Support",
+    hoursDisplay: "8:00 AM – 10:30 PM (24 Hr On Call)",
     openHour24: 8,
     closeHour24: 22.5,
     emergencyNote: "Urgent night orders ke liye WhatsApp ya call karein"
@@ -82,7 +82,8 @@ window.STORE_CONFIG = {
     "Ayurveda": "images/prod-ayurveda.jpg",
     "Senior Care": "images/prod-senior.jpg",
     "Nutrition": "images/prod-nutrition.jpg",
-    "Devices": "images/prod-devices.jpg"
+    "Devices": "images/prod-devices.jpg",
+    "Surgical": "images/prod-wellness.jpg"
   },
 
   offers: [
@@ -118,7 +119,8 @@ window.STORE_CONFIG = {
     { id: "Ayurveda", label: "Himalaya & Herb", bg: "#FEE2E2", color: "#DC2626", image: "images/prod-ayurveda.jpg" },
     { id: "Senior Care", label: "BP & Sugar", bg: "#EDE9FE", color: "#7C3AED", image: "images/prod-senior.jpg" },
     { id: "Nutrition", label: "Nutrition", bg: "#FEF9C3", color: "#CA8A04", image: "images/prod-nutrition.jpg" },
-    { id: "Devices", label: "BP & Devices", bg: "#E2E8F0", color: "#334155", image: "images/prod-bp-machine.jpg" }
+    { id: "Devices", label: "BP & Devices", bg: "#E2E8F0", color: "#334155", image: "images/prod-bp-machine.jpg" },
+    { id: "Surgical", label: "Surgical 30%", bg: "#FEE2E2", color: "#DC2626", image: "images/prod-wellness.jpg" }
   ],
 
   bestSellerIds: [
@@ -173,6 +175,7 @@ window.STORE_CONFIG = {
     { id: "ayur-liv52", name: "Himalaya Liv.52 DS", composition: "Double Strength Herbal Liver Care Formula", brand: "Himalaya Wellness", category: "Ayurveda", pack: "Bottle of 60 Tablets", mrp: 210, price: 178, rx: false, inStock: true, image: "images/prod-ayurveda.jpg" },
     { id: "ayur-honitus", name: "Dabur Honitus Cough Syrup", composition: "Honey + Tulsi + Mulethi Herbal Cough Relief", brand: "Dabur", category: "Ayurveda", pack: "Bottle of 100 ml", mrp: 120, price: 102, rx: false, inStock: true, image: "images/prod-ayurveda.jpg" },
     { id: "ayur-giloy", name: "Baidyanath Giloy Juice", composition: "Natural Immunity & Fever Recovery Juice", brand: "Baidyanath", category: "Ayurveda", pack: "Bottle of 500 ml", mrp: 220, price: 185, rx: false, inStock: true, image: "images/prod-ayurveda.jpg" },
+    { id: "vet-calcium-1l", name: "Pashu Calcium & Mineral Tonic (Vet)", composition: "Veterinary Milk & Bone Strength Supplement", brand: "VetCare India", category: "Ayurveda", pack: "Bottle of 1 Litre", mrp: 280, price: 224, rx: false, inStock: true, image: "images/prod-ayurveda.jpg" },
 
     { id: "sen-shelcal-500", name: "Shelcal 500 Tablet", composition: "Calcium 500 mg + Vitamin D3 250 IU", brand: "Torrent Pharma", category: "Senior Care", pack: "Strip of 15 Tablets", mrp: 158, price: 134, rx: false, inStock: true, image: "images/prod-senior.jpg" },
     { id: "sen-telma-40", name: "Telma 40 Tablet", composition: "Telmisartan IP 40 mg (BP Care)", brand: "Glenmark", category: "Senior Care", pack: "Strip of 15 Tablets", mrp: 214, price: 182, rx: true, inStock: true, image: "images/prod-senior.jpg" },
@@ -188,6 +191,10 @@ window.STORE_CONFIG = {
     { id: "dev-glucometer", name: "Accu-Chek Active Sugar Machine", composition: "Blood Glucose Meter Kit + 10 Free Strips", brand: "Roche Diabetes", category: "Devices", pack: "1 Glucometer Kit", mrp: 1299, price: 1075, rx: false, inStock: true, image: "images/prod-devices.jpg" },
     { id: "dev-accu-chek", name: "Accu-Chek Active 50 Strips", composition: "Blood Glucose Test Strips", brand: "Roche Diabetes", category: "Devices", pack: "Box of 50 Strips", mrp: 1099, price: 925, rx: false, inStock: true, image: "images/prod-devices.jpg" },
     { id: "dev-thermometer", name: "Dr. Morepen Thermometer", composition: "Digital Clinical Fever Thermometer", brand: "Morepen Labs", category: "Devices", pack: "1 Unit (With Case)", mrp: 195, price: 159, rx: false, inStock: true, image: "images/prod-devices.jpg" },
-    { id: "dev-oximeter", name: "Dr. Trust Pulse Oximeter", composition: "Fingertip SpO2 & Pulse Rate Monitor", brand: "Dr. Trust", category: "Devices", pack: "1 Unit + Batteries", mrp: 1499, price: 1199, rx: false, inStock: true, image: "images/prod-bp-machine.jpg" }
+    { id: "dev-oximeter", name: "Dr. Trust Pulse Oximeter", composition: "Fingertip SpO2 & Pulse Rate Monitor", brand: "Dr. Trust", category: "Devices", pack: "1 Unit + Batteries", mrp: 1499, price: 1199, rx: false, inStock: true, image: "images/prod-bp-machine.jpg" },
+
+    { id: "surg-dressing-kit", name: "Sterile Surgical Dressing & Bandage Kit", composition: "Gauze + Micropore Tape + Antiseptic Pad (30% OFF)", brand: "Romsons / 3M", category: "Surgical", pack: "Complete Dressing Pack", mrp: 200, price: 140, rx: false, inStock: true, image: "images/prod-wellness.jpg" },
+    { id: "surg-iv-cannula", name: "Romsons IV Cannula & Infusion Set", composition: "Sterile Disposable Surgical Set (30% OFF)", brand: "Romsons", category: "Surgical", pack: "Pack of 2 Sets", mrp: 180, price: 126, rx: false, inStock: true, image: "images/prod-wellness.jpg" },
+    { id: "surg-n95-mask", name: "3-Ply Surgical & N95 Mask Pack", composition: "Hospital Grade Melt-Blown Protection (30% OFF)", brand: "3M / Kare", category: "Surgical", pack: "Box of 20 Masks", mrp: 250, price: 175, rx: false, inStock: true, image: "images/prod-wellness.jpg" }
   ]
 };

@@ -43,8 +43,8 @@ def test_store_info_and_health(client: TestClient):
     assert data["store"]["whatsappNumber"] == "918687764310"
     assert data["store"]["delivery"]["radiusKm"] == 10
     assert data["store"]["delivery"]["fee"] == 0
-    assert len(data["categories"]) == 9
-    assert len(data["medicines"]) == 44
+    assert len(data["categories"]) == 10
+    assert len(data["medicines"]) == 48
     assert len(data["bestSellerIds"]) == 12
     assert len(data["store"]["promoSlides"]) == 3
 
@@ -198,6 +198,9 @@ def test_studio_images_and_css_served(client: TestClient):
         "slide-winter-baby.png",
         "slide-chyawanprash-honey.png",
         "slide-diapers-himalaya.png",
+        "owner-akash.jpg",
+        "store-interior.jpg",
+        "store-front.jpg",
     ]:
         r = client.get(f"/images/{name}")
         assert r.status_code == 200, f"Missing image {name}"
@@ -254,3 +257,23 @@ def test_search_246k_and_order_reference_medicine(client: TestClient):
     assert ord_data["items"][0]["name"] == gly_item["name"]
     assert ord_data["total"] == round(gly_item["price"] * 2, 2)
     assert ord_data["refill_status"] == "scheduled"
+
+
+def test_welcome15_coupon_discount(client: TestClient):
+    r = client.post(
+        "/api/orders",
+        data={
+            "customer_name": "Priya Verma",
+            "phone": "9415098765",
+            "address": "Sports College Road, Gorakhpur",
+            "order_type": "cart",
+            "items_json": json.dumps([{"id": "surg-dressing-kit", "qty": 2, "price": 1}]),
+            "coupon_code": "WELCOME15",
+        },
+    )
+    assert r.status_code == 200
+    ord_data = r.json()["order"]
+    # surg-dressing-kit is Rs 140 x 2 = 280 subtotal; 15% = 42 off -> 238 payable
+    assert ord_data["subtotal"] == 280.0
+    assert ord_data["total"] == 238.0
+    assert ord_data["order_code"].startswith("KMS-")
