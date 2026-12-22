@@ -86,9 +86,9 @@ def test_cart_order_server_price_integrity_and_day28(client: TestClient):
     )
     assert resp.status_code == 200
     body = resp.json()
-    assert body["order"]["subtotal"] == 60.0  # Dolo 650 is ₹30 x 2
+    assert body["order"]["subtotal"] == 68.0  # Dolo 650 is ₹34 (Flat 15% OFF) x 2
     assert body["order"]["delivery_fee"] == 0.0
-    assert body["order"]["total"] == 60.0
+    assert body["order"]["total"] == 68.0
     assert body["order"]["ad_source"] == "google"
     assert body["order"]["refill_status"] == "scheduled"
     assert "918687764310" in body["whatsappUrl"]
@@ -259,7 +259,7 @@ def test_search_246k_and_order_reference_medicine(client: TestClient):
     assert ord_data["refill_status"] == "scheduled"
 
 
-def test_welcome15_coupon_discount(client: TestClient):
+def test_welcome18_coupon_discount(client: TestClient):
     r = client.post(
         "/api/orders",
         data={
@@ -268,12 +268,12 @@ def test_welcome15_coupon_discount(client: TestClient):
             "address": "Sports College Road, Gorakhpur",
             "order_type": "cart",
             "items_json": json.dumps([{"id": "surg-dressing-kit", "qty": 2, "price": 1}]),
-            "coupon_code": "WELCOME15",
+            "coupon_code": "WELCOME18",
         },
     )
     assert r.status_code == 200
     ord_data = r.json()["order"]
-    # surg-dressing-kit is Rs 140 x 2 = 280 subtotal; 15% = 42 off -> 238 payable
+    # surg-dressing-kit is Rs 140 x 2 = 280 subtotal; 18% = 50.40 off -> 229.60 payable
     assert ord_data["subtotal"] == 280.0
-    assert ord_data["total"] == 238.0
+    assert ord_data["total"] == 229.6
     assert ord_data["order_code"].startswith("KMS-")

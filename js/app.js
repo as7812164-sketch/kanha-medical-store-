@@ -565,8 +565,8 @@
 
     const savings = Math.max(0, mrpTotal - subtotal);
     const delivery = subtotal === 0 || subtotal >= cfg.delivery.freeAbove ? 0 : cfg.delivery.fee;
-    const promoDiscount = state.couponCode === "WELCOME15" && subtotal > 0
-      ? Math.round(Math.min(subtotal * 0.15, 150))
+    const promoDiscount = state.couponCode === "WELCOME18" && subtotal > 0
+      ? Math.round(Math.min(subtotal * 0.18, 180))
       : 0;
     const total = Math.max(0, subtotal - promoDiscount) + delivery;
     return { detailedItems, subtotal, savings, delivery, promoDiscount, total };
@@ -582,20 +582,20 @@
       renderCart();
       return;
     }
-    if (code === "WELCOME15") {
-      state.couponCode = "WELCOME15";
-      if (inputEl) inputEl.value = "WELCOME15";
+    if (code === "WELCOME18") {
+      state.couponCode = "WELCOME18";
+      if (inputEl) inputEl.value = "WELCOME18";
       if (statusEl) {
         statusEl.style.color = "#15803d";
-        statusEl.textContent = "WELCOME15 Applied: 15% Extra OFF (up to ₹150)!";
+        statusEl.textContent = "WELCOME18 Applied: 18% Extra OFF (up to ₹180)!";
       }
       renderCart();
-      showToast("WELCOME15 discount applied!");
+      showToast("WELCOME18 discount applied!");
     } else {
       state.couponCode = "";
       if (statusEl) {
         statusEl.style.color = "#dc2626";
-        statusEl.textContent = "Valid code: WELCOME15 (15% OFF on first order)";
+        statusEl.textContent = "Valid code: WELCOME18 (18% OFF on first order)";
       }
       renderCart();
     }
@@ -1407,7 +1407,7 @@
     });
 
     document.getElementById("welcome-shop-btn").addEventListener("click", () => {
-      applyCouponCode("WELCOME15");
+      applyCouponCode("WELCOME18");
       if (state.cart.length > 0) {
         openCartDrawer();
       } else {

@@ -128,8 +128,8 @@ CATEGORIES = [
 OFFERS = [
     {
         "id": "off-welcome",
-        "badge": "FLAT 15% OFF • CODE: WELCOME15",
-        "title": "Flat 15% OFF on First Order + Free Delivery",
+        "badge": "FLAT 18% OFF • CODE: WELCOME18",
+        "title": "Flat 18% OFF on First Order + Free Delivery",
         "desc": "Sports College Road & 10 KM Gorakhpur me 30–45 min fast delivery.",
         "filterCategory": "All",
     },
@@ -151,12 +151,12 @@ OFFERS = [
 
 # 48 curated fast-selling medicines, Baby Care, Himalaya/Ayurveda, Surgical (30% OFF), Vet & Devices
 SEED_MEDICINES = [
-    # Medicines
-    ("med-dolo-650", "Dolo 650 Tablet", "Paracetamol IP 650 mg (Fever & Pain)", "Micro Labs", "Medicines", "Strip of 15 Tablets", 36, 30, 0),
-    ("med-pan-d", "Pan-D Capsule PR", "Pantoprazole 40 mg + Domperidone 30 mg", "Alkem Labs", "Medicines", "Strip of 15 Capsules", 215, 182, 0),
-    ("med-pantosec-d", "Pantosec-D SR Capsule", "Pantoprazole 40 mg + Domperidone 30 mg (Acidity)", "Cipla", "Medicines", "Strip of 10 Capsules", 148, 125, 0),
-    ("med-azithral-500", "Azithral 500 Tablet", "Azithromycin IP 500 mg", "Alembic Pharma", "Medicines", "Strip of 5 Tablets", 132, 114, 1),
-    ("med-augmentin-625", "Augmentin 625 Duo", "Amoxycillin 500 mg + Clavulanic Acid 125 mg", "GSK Pharma", "Medicines", "Strip of 10 Tablets", 223, 192, 1),
+    # Medicines (Flat 15% OFF)
+    ("med-dolo-650", "Dolo 650 Tablet", "Paracetamol IP 650 mg (Fever & Pain)", "Micro Labs", "Medicines", "Strip of 15 Tablets", 40, 34, 0),
+    ("med-pan-d", "Pan-D Capsule PR", "Pantoprazole 40 mg + Domperidone 30 mg", "Alkem Labs", "Medicines", "Strip of 15 Capsules", 220, 187, 0),
+    ("med-pantosec-d", "Pantosec-D SR Capsule", "Pantoprazole 40 mg + Domperidone 30 mg (Acidity)", "Cipla", "Medicines", "Strip of 10 Capsules", 148, 126, 0),
+    ("med-azithral-500", "Azithral 500 Tablet", "Azithromycin IP 500 mg", "Alembic Pharma", "Medicines", "Strip of 5 Tablets", 132, 112, 1),
+    ("med-augmentin-625", "Augmentin 625 Duo", "Amoxycillin 500 mg + Clavulanic Acid 125 mg", "GSK Pharma", "Medicines", "Strip of 10 Tablets", 223, 190, 1),
     ("med-combiflam", "Combiflam Tablet", "Ibuprofen 400 mg + Paracetamol 325 mg", "Sanofi", "Medicines", "Strip of 20 Tablets", 48, 41, 0),
 
     # Baby Care (Pampers, MamyPoko, Johnson's, Himalaya)
@@ -172,12 +172,12 @@ SEED_MEDICINES = [
     ("pers-himalaya-neem", "Himalaya Neem Face Wash", "Purifying Neem & Turmeric Pimple Care", "Himalaya Wellness", "Personal Care", "Tube of 150 ml", 210, 175, 0),
     ("pers-boroline", "Boroline Antiseptic Cream", "Boric Acid + Zinc Oxide Winter Skin Repair", "GD Pharma", "Personal Care", "Tube of 40 g", 90, 79, 0),
 
-    # Winter Essentials
-    ("win-chyawanprash", "Dabur Chyawanprash", "Awaleha • 40+ Ayurvedic Immunity Herbs", "Dabur", "Winter Essentials", "Jar of 950 g", 425, 349, 0),
-    ("win-dabur-honey", "Dabur Pure Honey", "100% Pure Sunderban Honey • Winter Immunity", "Dabur", "Winter Essentials", "Bottle of 500 g", 275, 225, 0),
-    ("win-vicks-vaporub", "Vicks VapoRub Balm", "Menthol + Camphor + Eucalyptus Cold Relief", "P&G Health", "Winter Essentials", "Bottle of 50 ml", 175, 148, 0),
-    ("win-zandu-balm", "Zandu Balm Ultra Power", "Strong Headache, Cold & Body Ache Balm", "Emami", "Winter Essentials", "Bottle of 25 ml", 115, 97, 0),
-    ("win-benadryl", "Benadryl Cough Formula", "Diphenhydramine + Ammonium Chloride", "Kenvue / J&J", "Winter Essentials", "Bottle of 150 ml", 158, 136, 0),
+    # Winter Essentials (Flat 15% OFF on Ayurvedic & Allopathic Meds)
+    ("win-chyawanprash", "Dabur Chyawanprash", "Awaleha • 40+ Ayurvedic Immunity Herbs", "Dabur", "Winter Essentials", "Jar of 950 g", 420, 357, 0),
+    ("win-dabur-honey", "Dabur Pure Honey", "100% Pure Sunderban Honey • Winter Immunity", "Dabur", "Winter Essentials", "Bottle of 500 g", 280, 238, 0),
+    ("win-vicks-vaporub", "Vicks VapoRub Balm", "Menthol + Camphor + Eucalyptus Cold Relief", "P&G Health", "Winter Essentials", "Bottle of 50 ml", 175, 149, 0),
+    ("win-zandu-balm", "Zandu Balm Ultra Power", "Strong Headache, Cold & Body Ache Balm", "Emami", "Winter Essentials", "Bottle of 25 ml", 115, 98, 0),
+    ("win-benadryl", "Benadryl Cough Formula", "Diphenhydramine + Ammonium Chloride", "Kenvue / J&J", "Winter Essentials", "Bottle of 150 ml", 160, 136, 0),
     ("win-montair-lc", "Montair LC Tablet", "Montelukast 10 mg + Levocetirizine 5 mg", "Cipla", "Winter Essentials", "Strip of 15 Tablets", 350, 298, 1),
     ("win-vaseline-400", "Vaseline Intensive Winter Lotion", "Deep Restore Micro-Droplets Moisturizer", "HUL", "Winter Essentials", "Bottle of 400 ml", 399, 325, 0),
 
@@ -188,17 +188,17 @@ SEED_MEDICINES = [
     ("well-digene-gel", "Digene Acidity Gel Mint", "Fast Gas & Acidity Relief Syrup", "Abbott", "Wellness", "Bottle of 200 ml", 175, 149, 0),
     ("well-pudinhara", "Dabur Pudin Hara Pearls", "Natural Mint Stomach & Gas Relief", "Dabur", "Wellness", "Pack of 10 Pearls", 32, 28, 0),
 
-    # Ayurveda (Himalaya Ashwagandha, Liv.52, Honitus, Giloy)
-    ("ayur-ashwagandha", "Himalaya Ashwagandha", "Pure Ashwagandha Root Immunity & Stress Care", "Himalaya Wellness", "Ayurveda", "Bottle of 60 Tablets", 240, 199, 0),
+    # Ayurveda (Flat 15% OFF)
+    ("ayur-ashwagandha", "Himalaya Ashwagandha", "Pure Ashwagandha Root Immunity & Stress Care", "Himalaya Wellness", "Ayurveda", "Bottle of 60 Tablets", 240, 204, 0),
     ("ayur-liv52", "Himalaya Liv.52 DS", "Double Strength Herbal Liver Care Formula", "Himalaya Wellness", "Ayurveda", "Bottle of 60 Tablets", 210, 178, 0),
     ("ayur-honitus", "Dabur Honitus Cough Syrup", "Honey + Tulsi + Mulethi Herbal Cough Relief", "Dabur", "Ayurveda", "Bottle of 100 ml", 120, 102, 0),
-    ("ayur-giloy", "Baidyanath Giloy Juice", "Natural Immunity & Fever Recovery Juice", "Baidyanath", "Ayurveda", "Bottle of 500 ml", 220, 185, 0),
-    ("vet-calcium-1l", "Pashu Calcium & Mineral Tonic (Vet)", "Veterinary Milk & Bone Strength Supplement", "VetCare India", "Ayurveda", "Bottle of 1 Litre", 280, 224, 0),
+    ("ayur-giloy", "Baidyanath Giloy Juice", "Natural Immunity & Fever Recovery Juice", "Baidyanath", "Ayurveda", "Bottle of 500 ml", 220, 187, 0),
+    ("vet-calcium-1l", "Pashu Calcium & Mineral Tonic (Vet)", "Veterinary Milk & Bone Strength Supplement", "VetCare India", "Ayurveda", "Bottle of 1 Litre", 280, 238, 0),
 
-    # Senior Care (BP & Sugar Regulars)
+    # Senior Care (BP & Sugar Regulars — Flat 15% OFF)
     ("sen-shelcal-500", "Shelcal 500 Tablet", "Calcium 500 mg + Vitamin D3 250 IU", "Torrent Pharma", "Senior Care", "Strip of 15 Tablets", 158, 134, 0),
     ("sen-telma-40", "Telma 40 Tablet", "Telmisartan IP 40 mg (BP Care)", "Glenmark", "Senior Care", "Strip of 15 Tablets", 214, 182, 1),
-    ("sen-telma-h", "Telma H Tablet", "Telmisartan 40 mg + Hydrochlorothiazide 12.5 mg", "Glenmark", "Senior Care", "Strip of 15 Tablets", 290, 249, 1),
+    ("sen-telma-h", "Telma H Tablet", "Telmisartan 40 mg + Hydrochlorothiazide 12.5 mg", "Glenmark", "Senior Care", "Strip of 15 Tablets", 290, 246, 1),
     ("sen-glycomet-500", "Glycomet 500 SR", "Metformin Hydrochloride SR 500 mg", "USV Pvt Ltd", "Senior Care", "Strip of 20 Tablets", 54, 46, 1),
     ("sen-glycomet-gp1", "Glycomet-GP 1 Tablet", "Glimepiride 1 mg + Metformin 500 mg SR", "USV Pvt Ltd", "Senior Care", "Strip of 15 Tablets", 117, 99, 1),
 

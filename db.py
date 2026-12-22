@@ -156,9 +156,13 @@ def list_medicines(only_in_stock: bool = False, db_path: Path | None = None) -> 
                 "price": float(r["price"]),
                 "rx": bool(r["rx"]),
                 "inStock": bool(r["in_stock"]),
-                "image": app_config.MEDICINE_IMAGES.get(
-                    r["id"],
-                    app_config.CATEGORY_IMAGES.get(r["category"], "images/prod-medicines.jpg"),
+                "image": (
+                    f"images/products/{r['id']}.jpg"
+                    if (app_config.BASE_DIR / "images" / "products" / f"{r['id']}.jpg").is_file()
+                    else app_config.MEDICINE_IMAGES.get(
+                        r["id"],
+                        app_config.CATEGORY_IMAGES.get(r["category"], "images/prod-medicines.jpg"),
+                    )
                 ),
             }
             for r in rows
@@ -189,9 +193,13 @@ def get_medicine_detail(med_id: str, db_path: Path | None = None) -> dict[str, A
             "rx": bool(row["rx"]),
             "inStock": bool(row["in_stock"]),
             "isReference": False,
-            "image": app_config.MEDICINE_IMAGES.get(
-                row["id"],
-                app_config.CATEGORY_IMAGES.get(row["category"], "images/prod-medicines.jpg"),
+            "image": (
+                f"images/products/{row['id']}.jpg"
+                if (app_config.BASE_DIR / "images" / "products" / f"{row['id']}.jpg").is_file()
+                else app_config.MEDICINE_IMAGES.get(
+                    row["id"],
+                    app_config.CATEGORY_IMAGES.get(row["category"], "images/prod-medicines.jpg"),
+                )
             ),
             "substitutes": [],
         }
@@ -305,9 +313,9 @@ def create_order_record(
             fee = float(delivery_cfg["fee"])
             delivery_fee = 0.0 if (subtotal == 0 or subtotal >= free_above) else fee
             promo_discount = 0.0
-            if order_type == "cart" and clean_coupon == "WELCOME15" and subtotal > 0:
-                promo_discount = round(min(subtotal * 0.15, 150.0), 2)
-                tag = f"[Coupon: WELCOME15 -Rs {int(promo_discount)}]"
+            if order_type == "cart" and clean_coupon == "WELCOME18" and subtotal > 0:
+                promo_discount = round(min(subtotal * 0.18, 180.0), 2)
+                tag = f"[Coupon: WELCOME18 -Rs {int(promo_discount)}]"
                 final_notes = f"{final_notes} {tag}".strip()
             total = round(max(0.0, subtotal - promo_discount) + delivery_fee, 2)
 

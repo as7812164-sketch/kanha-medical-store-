@@ -193,10 +193,10 @@ assert.strictEqual(byId["medicine-grid"].children.length, 5);
 byId["reset-cat-btn"].click();
 assert.strictEqual(byId["medicine-grid"].children.length, cfg.medicines.length);
 
-// Verify photo, % OFF badge, and offers rendered
+// Verify real photo, Flat 15% OFF badge, and offers rendered
 const firstCard = byId["medicine-grid"].children[0];
-assert.strictEqual(firstCard.children[0].children[0].src, "images/prod-medicines.jpg");
-assert.strictEqual(firstCard.children[0].children[1].textContent, "17% OFF");
+assert.strictEqual(firstCard.children[0].children[0].src, "images/products/med-dolo-650.jpg");
+assert.strictEqual(firstCard.children[0].children[1].textContent, "15% OFF");
 assert.strictEqual(byId["offers-grid"].children.length, 3);
 
 // Search & Category filter checks
@@ -214,17 +214,17 @@ byId["sort-discount-btn"].click();
 assert.strictEqual(byId["medicine-grid"].children[0].children[0].children[1].textContent, "30% OFF");
 byId["sort-discount-btn"].click(); // restore default order
 
-// Cart add & FREE 10 KM delivery + WELCOME15 coupon math
-byId["medicine-grid"].children[0].children[2].children[1].click(); // Dolo 650 x 1
+// Cart add & FREE 10 KM delivery + WELCOME18 coupon math
+byId["medicine-grid"].children[0].children[2].children[1].click(); // Dolo 650 x 1 (₹34)
 assert.strictEqual(byId["cart-badge"].textContent, "1");
-assert.strictEqual(byId["sum-subtotal"].textContent, "₹30");
+assert.strictEqual(byId["sum-subtotal"].textContent, "₹34");
 assert.strictEqual(byId["sum-delivery"].textContent, "FREE");
-assert.strictEqual(byId["sum-total"].textContent, "₹30");
+assert.strictEqual(byId["sum-total"].textContent, "₹34");
 
-byId["coupon-input"].value = "WELCOME15";
+byId["coupon-input"].value = "WELCOME18";
 byId["apply-coupon-btn"].click();
-assert.strictEqual(byId["sum-discount"].textContent, "−₹5");
-assert.strictEqual(byId["sum-total"].textContent, "₹25");
+assert.strictEqual(byId["sum-discount"].textContent, "−₹6");
+assert.strictEqual(byId["sum-total"].textContent, "₹28");
 
 // WhatsApp direct fallback check (file:// mode)
 byId["cart-name"].value = "Akash";
