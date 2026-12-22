@@ -238,7 +238,7 @@
     document.getElementById("call-store-btn").href = `tel:${cfg.phoneDisplay.replace(/\s+/g, "")}`;
     document.getElementById("directions-btn").href = cfg.maps.directionsUrl;
     document.getElementById("map-landmark-text").textContent =
-      `${cfg.landmark} • ${cfg.delivery.estimatedTime} (${cfg.delivery.radiusKm} km free delivery)`;
+      `${cfg.landmark} • ${cfg.delivery.estimatedTime}`;
 
     updateOpenStatus();
     prefillFormsFromProfile();
@@ -743,8 +743,8 @@
       mrpEl.classList.add("hidden");
     }
     document.getElementById("detail-price-note").textContent = detail.isReference
-      ? "Indicative Store Offer • Free 10 KM Delivery (Rate Pharmacist confirm karenge)"
-      : "In-Stock Ready • Free Home Delivery within 10 KM";
+      ? "Indicative Store Offer • Free Home Delivery (Rate Pharmacist confirm karenge)"
+      : "In-Stock Ready • Free Home Delivery";
 
     const actWrap = document.getElementById("detail-cart-action");
     actWrap.innerHTML = "";

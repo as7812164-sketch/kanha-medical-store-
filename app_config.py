@@ -29,7 +29,7 @@ GA_MEASUREMENT_ID = os.getenv("KANHA_GA_MEASUREMENT_ID", "").strip()
 
 STORE_META = {
     "storeName": "Kanha Medical Store",
-    "tagline": "100% Genuine Medicines & Free Home Delivery (10 KM)",
+    "tagline": "100% Genuine Medicines & Free Home Delivery",
     "whatsappNumber": os.getenv("KANHA_WHATSAPP_NUMBER", "918687764310"),
     "phoneDisplay": os.getenv("KANHA_PHONE_DISPLAY", "+91 86877 64310"),
     "email": os.getenv("KANHA_EMAIL", "care@kanhamedical.in"),
@@ -57,7 +57,7 @@ STORE_META = {
     "promoBanner": {
         "badge": "GRAND WELCOME • CODE: WELCOME18",
         "title": "Flat 18% OFF + Free Delivery",
-        "subtitle": "First order 18% OFF • Regular Meds Flat 15% OFF • 10 KM Gorakhpur",
+        "subtitle": "First order 18% OFF • Regular Meds Flat 15% OFF • Gorakhpur",
         "ctaText": "Claim 18% OFF",
         "targetCategory": "All",
         "coupon": "WELCOME18",
@@ -68,7 +68,7 @@ STORE_META = {
             "id": "slide-1",
             "badge": "GRAND WELCOME • CODE: WELCOME18",
             "title": "Flat 18% OFF + Free Delivery",
-            "subtitle": "First order 18% OFF • Regular Meds Flat 15% OFF • 10 KM Gorakhpur",
+            "subtitle": "First order 18% OFF • Regular Meds Flat 15% OFF • Gorakhpur",
             "ctaText": "Claim 18% OFF",
             "targetCategory": "All",
             "coupon": "WELCOME18",
@@ -141,7 +141,7 @@ OFFERS = [
         "id": "off-welcome",
         "badge": "FLAT 18% OFF • CODE: WELCOME18",
         "title": "Flat 18% OFF on First Order + Free Delivery",
-        "desc": "Sports College Road & 10 KM Gorakhpur me 30–45 min fast delivery.",
+        "desc": "Sports College Road & Gorakhpur me 30–45 min fast free delivery.",
         "filterCategory": "All",
     },
     {

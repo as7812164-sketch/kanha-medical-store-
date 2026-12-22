@@ -292,7 +292,7 @@ async def create_callback_lead(payload: CallbackPayload) -> dict[str, Any]:
     order = db.create_order_record(
         customer_name=payload.customer_name,
         phone=payload.phone,
-        address=payload.address or "Callback Request (Gorakhpur 10 KM)",
+        address=payload.address or "Callback Request (Gorakhpur)",
         order_type="callback",
         items=[],
         notes=payload.notes or "Requested quick callback & free delivery info",
