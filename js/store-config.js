@@ -11,9 +11,9 @@ window.STORE_CONFIG = {
   email: "care@kanhamedical.in",
 
   drugLicenseNo: "UP Drug License Verified (Form 20 / 21)",
-  pharmacistName: "Akash Kumar (Owner & Pharmacist)",
-  address: "Sports College Road, Jungle Nakaha No. 2, Bhagwanpur (Near Dhruv Value Automobiles), Gorakhpur - 273004, UP",
-  landmark: "Near Dhruv Value Automobiles, Sports College Road, Bhagwanpur, Gorakhpur",
+  pharmacistName: "Akash Yadav (Owner & Pharmacist)",
+  address: "Sports College Road, Jungle Nakaha No. 2, Bhagwanpur (Near True Value Automobiles), Gorakhpur - 273004, UP",
+  landmark: "Near True Value Automobiles, Sports College Road, Bhagwanpur, Gorakhpur",
 
   timings: {
     days: "Open All 7 Days • 24×7 Emergency Support",
@@ -30,8 +30,8 @@ window.STORE_CONFIG = {
   },
 
   maps: {
-    directionsUrl: "https://maps.google.com/?q=Kanha+Medical+Store+Sports+College+Road+Near+Dhruv+Value+Automobiles+Gorakhpur",
-    embedQuery: "Sports College Road, Near Dhruv Value Automobiles, Gorakhpur, Uttar Pradesh"
+    directionsUrl: "https://maps.google.com/?q=Kanha+Medical+Store+Sports+College+Road+Near+True+Value+Automobiles+Gorakhpur",
+    embedQuery: "Sports College Road, Near True Value Automobiles, Gorakhpur, Uttar Pradesh"
   },
 
   promoBanner: {

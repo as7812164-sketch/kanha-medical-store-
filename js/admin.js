@@ -32,7 +32,7 @@
     const medNames = (order.items || []).map((i) => i.name).filter(Boolean).join(", ");
     const medHint = medNames ? ` (${medNames})` : (order.notes ? ` (${order.notes})` : "");
     const msg =
-      `Namaste ${order.customerName} ji! Kanha Medical Store (Sports College Road, Near Dhruv Value Automobiles, Gorakhpur) se yaad dila rahe hain — aapki 1 mahine ki regular dawai${medHint} lagbhag khatam hone wali hai. Kya aaj free home delivery bhej dein?`;
+      `Namaste ${order.customerName} ji! Kanha Medical Store (Sports College Road, Near True Value Automobiles, Gorakhpur) se yaad dila rahe hain — aapki 1 mahine ki regular dawai${medHint} lagbhag khatam hone wali hai. Kya aaj free home delivery bhej dein?`;
     return `https://wa.me/${target}?text=${encodeURIComponent(msg)}`;
   }
 

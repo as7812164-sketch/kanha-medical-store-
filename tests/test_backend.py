@@ -39,7 +39,7 @@ def test_store_info_and_health(client: TestClient):
     r_info = client.get("/api/store-info")
     assert r_info.status_code == 200
     data = r_info.json()
-    assert "Near Dhruv Value Automobiles" in data["store"]["address"]
+    assert "Near True Value Automobiles" in data["store"]["address"]
     assert data["store"]["whatsappNumber"] == "918687764310"
     assert data["store"]["delivery"]["radiusKm"] == 10
     assert data["store"]["delivery"]["fee"] == 0

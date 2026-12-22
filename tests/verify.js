@@ -168,7 +168,7 @@ sandbox.STORE_CONFIG = sandbox.window.STORE_CONFIG;
 
 const cfg = sandbox.STORE_CONFIG;
 assert.strictEqual(cfg.storeName, "Kanha Medical Store");
-assert(cfg.address.includes("Near Dhruv Value Automobiles"), "Address must include Near Dhruv Value Automobiles");
+assert(cfg.address.includes("Near True Value Automobiles"), "Address must include Near True Value Automobiles");
 assert.strictEqual(cfg.delivery.radiusKm, 10, "Delivery radius should be 10 km");
 assert.strictEqual(cfg.categories.length, 10, "Expected 10 categories");
 
