@@ -1374,7 +1374,7 @@ button {
 .modal {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 120;
   display: grid;
   place-items: center;
   padding: 1rem;
@@ -1912,6 +1912,9 @@ button {
   border: 0;
   border-radius: 22px;
   padding: 0;
+  background-color: #064e3b;
+  isolation: isolate;
+  z-index: 2;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 
@@ -1933,7 +1936,8 @@ button {
 }
 
 .wp-hero {
-  background: linear-gradient(155deg, #022c22 0%, #065f46 52%, #0f766e 100%);
+  background-color: #064e3b;
+  background-image: linear-gradient(155deg, #022c22 0%, #065f46 52%, #0f766e 100%);
   color: #ffffff;
   padding: 1.55rem 1.25rem 1.2rem;
   text-align: center;
@@ -2015,6 +2019,7 @@ button {
   padding: 0.74rem 1.2rem;
   font-size: 0.94rem;
   font-weight: 900;
+  white-space: nowrap;
   box-shadow: 0 8px 20px rgba(234, 88, 12, 0.45);
 }
 
@@ -2025,4 +2030,5 @@ button {
   font-size: 0.78rem;
   font-weight: 600;
   padding: 0.2rem 0.6rem;
+  white-space: nowrap;
 }
