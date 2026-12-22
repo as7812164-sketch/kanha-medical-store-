@@ -570,10 +570,10 @@ def is_eligible_for_welcome18(conn: sqlite3.Connection, norm_phone: str) -> tupl
     prior_coupon = conn.execute(
         """
         SELECT 1 FROM orders
-        WHERE phone = ? AND (UPPER(coupon_code) = 'WELCOME18' OR UPPER(notes) LIKE '%WELCOME18%')
+        WHERE phone = ? AND (UPPER(coupon_code) = 'WELCOME18' OR UPPER(notes) LIKE ?)
         LIMIT 1
         """,
-        (norm_phone,),
+        (norm_phone, "%WELCOME18%"),
     ).fetchone()
     if prior_coupon:
         return False, "WELCOME18 coupon is mobile number par pehle use ho chuka hai. Normal 15% OFF par order karein."
