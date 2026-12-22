@@ -500,19 +500,56 @@ async def create_order(
         raise HTTPException(status_code=400, detail="No valid medicines found in cart")
 
     whatsapp_url = _build_whatsapp_link(order)
-    alert_text = (
-        f"New {order_type.upper()} Order ({order['order_code']})\n"
-        f"Name: {order['customer_name']}\n"
-        f"Phone: {order['phone']}\n"
-        f"Total: Rs {int(order['total'])}\n"
-        f"Source: {order['ad_source']}"
-        + (f"\nCoupon: {order['coupon_code']} (-Rs {int(order['coupon_discount'])})" if order.get("coupon_code") else "")
-        + (f"\nRefill Due: {order['refill_due_date']}" if order["refill_due_date"] else "")
-    )
+    lines = [
+        f"🛒 NEW {order_type.upper()} ORDER ({order['order_code']})",
+        f"Customer: {order['customer_name']}",
+        f"Phone: {order['phone']}",
+        f"Address: {order['address']}",
+        f"Payment: {payment_method}",
+        f"Source: {order['ad_source'].upper()}",
+    ]
+    item_photos: list[Path] = []
+    if order.get("items"):
+        lines.append("")
+        lines.append("📦 ORDERED ITEMS:")
+        for idx, it in enumerate(order["items"], 1):
+            rx_tag = " [Rx]" if it.get("rx") else ""
+            lines.append(f"{idx}. {it['name']}{rx_tag}")
+            meta = " • ".join(x for x in [it.get("pack", ""), it.get("brand", "")] if x)
+            if meta:
+                lines.append(f"   {meta}")
+            mrp_v = float(it.get("mrp") or 0)
+            price_v = float(it.get("price") or 0)
+            qty_v = int(it.get("qty") or 1)
+            line_v = float(it.get("lineTotal") or (price_v * qty_v))
+            disc_txt = f" ({round(((mrp_v - price_v) / mrp_v) * 100)}% OFF)" if mrp_v > price_v else ""
+            mrp_txt = f"MRP ₹{int(mrp_v)} | " if mrp_v > 0 else ""
+            lines.append(f"   {mrp_txt}Rate ₹{int(price_v)}{disc_txt} × {qty_v} = ₹{int(line_v)}")
+            cand = app_config.BASE_DIR / "images" / "products" / f"{it.get('id', '')}.jpg"
+            if cand.is_file() and cand not in item_photos:
+                item_photos.append(cand)
+        lines.append("")
+        lines.append(f"Subtotal: ₹{int(order['subtotal'])}")
+    if order.get("coupon_code"):
+        lines.append(f"Coupon ({order['coupon_code']}): −₹{int(order['coupon_discount'])}")
+    lines.append("Delivery: FREE")
+    lines.append(f"💰 TOTAL PAYABLE: ₹{int(order['total'])}")
+    if notes.strip():
+        lines.append(f"Note: {notes.strip()}")
+    if order.get("refill_due_date"):
+        lines.append(f"🔔 Day-28 Refill Due: {order['refill_due_date']}")
+    lines.append("Admin CRM: https://kanha-medical-store.onrender.com/admin")
+
+    alert_text = "\n".join(lines)
     if rx_filename:
         await notify.send_telegram_photo(app_config.UPLOAD_DIR / rx_filename, caption=alert_text)
     else:
         await notify.send_telegram_alert(alert_text)
+        if item_photos:
+            await notify.send_telegram_media_group(
+                item_photos,
+                caption=f"Product photos for Order {order['order_code']} ({order['customer_name']})",
+            )
     return {"ok": True, "order": order, "whatsappUrl": whatsapp_url}
 
 

@@ -59,3 +59,40 @@ async def send_telegram_photo(file_path: Path, caption: str = "") -> bool:
     except Exception as exc:  # pragma: no cover
         logger.warning("Telegram photo backup skipped: %s", exc)
         return False
+
+
+async def send_telegram_media_group(file_paths: list[Path], caption: str = "") -> bool:
+    """Send up to 10 real product photos as a clean album in Telegram."""
+    import json as _json
+
+    token = app_config.TELEGRAM_BOT_TOKEN
+    chat_id = app_config.TELEGRAM_CHAT_ID
+    valid = [p for p in file_paths if p.is_file()][:10]
+    if not token or not chat_id or not valid:
+        return False
+
+    if len(valid) == 1:
+        return await send_telegram_photo(valid[0], caption=caption)
+
+    media = []
+    files: dict[str, tuple[str, bytes]] = {}
+    for idx, fp in enumerate(valid):
+        attach_key = f"photo_{idx}"
+        entry: dict[str, str] = {"type": "photo", "media": f"attach://{attach_key}"}
+        if idx == 0 and caption:
+            entry["caption"] = caption[:1000]
+        media.append(entry)
+        files[attach_key] = (fp.name, fp.read_bytes())
+
+    url = f"https://api.telegram.org/bot{token}/sendMediaGroup"
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            resp = await client.post(
+                url,
+                data={"chat_id": chat_id, "media": _json.dumps(media)},
+                files=files,
+            )
+            return resp.status_code == 200
+    except Exception as exc:  # pragma: no cover
+        logger.warning("Telegram media group skipped: %s", exc)
+        return False
