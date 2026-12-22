@@ -574,9 +574,21 @@
 
     const savings = Math.max(0, mrpTotal - subtotal);
     const delivery = subtotal === 0 || subtotal >= cfg.delivery.freeAbove ? 0 : cfg.delivery.fee;
-    const promoDiscount = state.couponCode === "WELCOME18" && subtotal > 0
-      ? Math.round(Math.min(subtotal * 0.18, 180))
-      : 0;
+    // NON-STACKING MRP SHIFT: upgrade <18% OFF items straight from 15% OFF to Flat 18% OFF MRP.
+    // Items already >=18% OFF (e.g., Surgical 30% OFF) keep their better store price with ₹0 extra.
+    let promoDiscount = 0;
+    if (state.couponCode === "WELCOME18" && subtotal > 0) {
+      detailedItems.forEach((item) => {
+        const mrpVal = Number(item.mrp) || 0;
+        const priceVal = Number(item.price) || 0;
+        if (mrpVal > 0 && item.qty > 0) {
+          const target18 = Math.round(mrpVal * 0.82);
+          if (priceVal > target18) {
+            promoDiscount += (priceVal - target18) * item.qty;
+          }
+        }
+      });
+    }
     const total = Math.max(0, subtotal - promoDiscount) + delivery;
     return { detailedItems, subtotal, savings, delivery, promoDiscount, total };
   }
@@ -587,7 +599,10 @@
     const inputEl = document.getElementById("coupon-input");
     if (!code) {
       state.couponCode = "";
-      if (statusEl) statusEl.textContent = "";
+      if (statusEl) {
+        statusEl.style.color = "#475569";
+        statusEl.textContent = "15% OFF items upgrade to Flat 18% OFF MRP • 1× per mobile";
+      }
       renderCart();
       return;
     }
@@ -596,15 +611,15 @@
       if (inputEl) inputEl.value = "WELCOME18";
       if (statusEl) {
         statusEl.style.color = "#15803d";
-        statusEl.textContent = "WELCOME18 Applied: 18% Extra OFF (up to ₹180)!";
+        statusEl.textContent = "WELCOME18 Active: 15% → 18% OFF MRP (No double discount • 1× per mobile)";
       }
       renderCart();
-      showToast("WELCOME18 discount applied!");
+      showToast("WELCOME18 applied! (15% → 18% OFF MRP)");
     } else {
       state.couponCode = "";
       if (statusEl) {
         statusEl.style.color = "#dc2626";
-        statusEl.textContent = "Valid code: WELCOME18 (18% OFF on first order)";
+        statusEl.textContent = "Valid code: WELCOME18 (15% → 18% first order upgrade)";
       }
       renderCart();
     }
@@ -1150,12 +1165,24 @@
       const resp = await fetch("/api/orders", { method: "POST", body: fd });
       const data = await resp.json();
       if (!resp.ok) {
-        showToast(data.detail || "Please valid details check karein.");
+        const msg = data.detail || "Please valid details check karein.";
+        if (msg.toUpperCase().includes("WELCOME18")) {
+          applyCouponCode("");
+          const st = document.getElementById("coupon-status-text");
+          if (st) {
+            st.style.color = "#dc2626";
+            st.textContent = msg;
+          }
+        }
+        showToast(msg);
         return;
       }
 
       recordOrderLocal(payload.summaryTitle, payload.text, payload.customer, data.order.order_code);
       state.cart = [];
+      state.couponCode = "";
+      const cInp = document.getElementById("coupon-input");
+      if (cInp) cInp.value = "";
       saveJson(STORAGE_KEYS.cart, state.cart);
       syncCartUI();
       showSuccessModal({

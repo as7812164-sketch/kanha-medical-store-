@@ -106,6 +106,7 @@ def init_db(db_path: Path | None = None) -> None:
                 refill_status TEXT NOT NULL DEFAULT 'none',
                 order_status TEXT NOT NULL DEFAULT 'new',
                 last_reminded_date TEXT NOT NULL DEFAULT '',
+                coupon_code TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL,
                 FOREIGN KEY(customer_id) REFERENCES customers(id)
             );
@@ -121,6 +122,11 @@ def init_db(db_path: Path | None = None) -> None:
             CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
             """
         )
+
+        # Idempotent migration for existing SQLite databases created before coupon_code column
+        existing_cols = {r[1] for r in conn.execute("PRAGMA table_info(orders)").fetchall()}
+        if "coupon_code" not in existing_cols:
+            conn.execute("ALTER TABLE orders ADD COLUMN coupon_code TEXT NOT NULL DEFAULT ''")
 
         # Seed initial medicines idempotently so newly added items appear even on existing DBs
         now = iso_now()
@@ -240,6 +246,46 @@ def upsert_customer(
     return int(cur.lastrowid)
 
 
+def is_eligible_for_welcome18(conn: sqlite3.Connection, norm_phone: str) -> tuple[bool, str]:
+    """Allow WELCOME18 strictly ONCE per mobile number and only on the first order."""
+    if not norm_phone or len(norm_phone) < 10:
+        return True, ""
+    prior_coupon = conn.execute(
+        """
+        SELECT 1 FROM orders
+        WHERE phone = ? AND (UPPER(coupon_code) = 'WELCOME18' OR UPPER(notes) LIKE '%WELCOME18%')
+        LIMIT 1
+        """,
+        (norm_phone,),
+    ).fetchone()
+    if prior_coupon:
+        return False, "WELCOME18 coupon is mobile number par pehle use ho chuka hai. Normal 15% OFF par order karein."
+    prior_order = conn.execute(
+        """
+        SELECT 1 FROM orders
+        WHERE phone = ? AND order_type IN ('cart', 'prescription') AND order_status != 'cancelled'
+        LIMIT 1
+        """,
+        (norm_phone,),
+    ).fetchone()
+    if prior_order:
+        return False, "WELCOME18 sirf pehle order (first order) ke liye valid hai. Normal 15% OFF par order karein."
+    return True, ""
+
+
+def check_coupon_eligibility(phone: str, coupon_code: str, db_path: Path | None = None) -> dict[str, Any]:
+    code = (coupon_code or "").strip().upper()
+    if code != "WELCOME18":
+        return {"valid": False, "message": "Valid code: WELCOME18 (15%→18% First Order Upgrade)"}
+    norm_phone = normalize_phone(phone) or phone.strip()
+    conn = get_conn(db_path)
+    try:
+        ok, msg = is_eligible_for_welcome18(conn, norm_phone)
+        return {"valid": ok, "message": msg or "WELCOME18 valid! First order par 15%→18% OFF upgrade milega."}
+    finally:
+        conn.close()
+
+
 def create_order_record(
     *,
     customer_name: str,
@@ -285,6 +331,7 @@ def create_order_record(
                 if not med:
                     continue
                 price_val = float(med["price"])
+                mrp_val = float(med["mrp"])
                 line_total = round(price_val * qty, 2)
                 subtotal += line_total
                 verified_items.append(
@@ -292,6 +339,7 @@ def create_order_record(
                         "id": med["id"],
                         "name": med["name"],
                         "pack": med["pack"],
+                        "mrp": mrp_val,
                         "price": price_val,
                         "qty": qty,
                         "rx": bool(med["rx"]),
@@ -303,6 +351,8 @@ def create_order_record(
 
         delivery_cfg = app_config.STORE_META["delivery"]
         clean_coupon = (coupon_code or "").strip().upper()
+        applied_coupon = ""
+        promo_discount = 0.0
         final_notes = (notes or "").strip()
         if manual_total is not None:
             subtotal = round(float(manual_total), 2)
@@ -312,10 +362,23 @@ def create_order_record(
             free_above = float(delivery_cfg["freeAbove"])
             fee = float(delivery_cfg["fee"])
             delivery_fee = 0.0 if (subtotal == 0 or subtotal >= free_above) else fee
-            promo_discount = 0.0
             if order_type == "cart" and clean_coupon == "WELCOME18" and subtotal > 0:
-                promo_discount = round(min(subtotal * 0.18, 180.0), 2)
-                tag = f"[Coupon: WELCOME18 -Rs {int(promo_discount)}]"
+                eligible, err_msg = is_eligible_for_welcome18(conn, norm_phone)
+                if not eligible:
+                    raise ValueError(err_msg)
+                # NON-STACKING MRP SHIFT: upgrade <18% OFF items straight to 18% OFF MRP (round(MRP * 0.82)).
+                # Items already discounted >=18% (e.g., Surgical 30% OFF) keep their better store price with Rs 0 extra.
+                for vi in verified_items:
+                    mrp_v = float(vi.get("mrp") or 0)
+                    price_v = float(vi.get("price") or 0)
+                    qty_v = int(vi.get("qty") or 0)
+                    if mrp_v > 0 and qty_v > 0:
+                        target_18 = float(round(mrp_v * 0.82))
+                        if price_v > target_18:
+                            promo_discount += (price_v - target_18) * qty_v
+                promo_discount = round(promo_discount, 2)
+                applied_coupon = "WELCOME18"
+                tag = f"[Coupon: WELCOME18 MRP-Shift -Rs {int(promo_discount)}]"
                 final_notes = f"{final_notes} {tag}".strip()
             total = round(max(0.0, subtotal - promo_discount) + delivery_fee, 2)
 
@@ -329,8 +392,8 @@ def create_order_record(
                 order_code, customer_id, customer_name, phone, address, order_type,
                 items_json, subtotal, delivery_fee, total, payment_method, rx_filename,
                 notes, ad_source, utm_campaign, course_days, refill_due_date,
-                refill_status, order_status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                refill_status, order_status, coupon_code, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 order_code,
@@ -352,6 +415,7 @@ def create_order_record(
                 due_date,
                 refill_status,
                 "delivered" if order_type == "walkin" else "new",
+                applied_coupon,
                 now,
             ),
         )
@@ -365,6 +429,8 @@ def create_order_record(
             "order_type": order_type,
             "items": verified_items,
             "subtotal": subtotal,
+            "coupon_code": applied_coupon,
+            "coupon_discount": promo_discount,
             "delivery_fee": delivery_fee,
             "total": total,
             "rx_filename": rx_filename,

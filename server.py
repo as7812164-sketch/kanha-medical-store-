@@ -277,6 +277,11 @@ async def medicine_detail(med_id: str) -> dict[str, Any]:
     return detail
 
 
+@app.get("/api/coupons/check")
+async def coupon_check(code: str = "", phone: str = "") -> dict[str, Any]:
+    return db.check_coupon_eligibility(phone=phone, coupon_code=code)
+
+
 @app.post("/api/track-visit")
 async def track_visit(payload: VisitPayload) -> dict[str, bool]:
     db.record_ad_visit(payload.ad_source, payload.utm_campaign)
@@ -345,20 +350,23 @@ async def create_order(
     if rx_file and rx_file.filename:
         rx_filename = await _save_rx_upload(rx_file)
 
-    order = db.create_order_record(
-        customer_name=customer_name,
-        phone=phone,
-        address=address,
-        order_type=order_type,
-        items=items,
-        payment_method=payment_method,
-        rx_filename=rx_filename,
-        notes=notes,
-        ad_source=ad_source,
-        utm_campaign=utm_campaign,
-        course_days=max(0, min(90, int(course_days))),
-        coupon_code=coupon_code,
-    )
+    try:
+        order = db.create_order_record(
+            customer_name=customer_name,
+            phone=phone,
+            address=address,
+            order_type=order_type,
+            items=items,
+            payment_method=payment_method,
+            rx_filename=rx_filename,
+            notes=notes,
+            ad_source=ad_source,
+            utm_campaign=utm_campaign,
+            course_days=max(0, min(90, int(course_days))),
+            coupon_code=coupon_code,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     if order_type == "cart" and not order["items"]:
         raise HTTPException(status_code=400, detail="No valid medicines found in cart")
 

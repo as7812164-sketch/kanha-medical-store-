@@ -224,8 +224,9 @@ assert.strictEqual(byId["sum-total"].textContent, "₹34");
 
 byId["coupon-input"].value = "WELCOME18";
 byId["apply-coupon-btn"].click();
-assert.strictEqual(byId["sum-discount"].textContent, "−₹6");
-assert.strictEqual(byId["sum-total"].textContent, "₹28");
+// Non-stacking MRP shift: Dolo 650 MRP ₹40 -> 15% OFF ₹34 shifts to 18% OFF MRP = ₹33 (-₹1, not -₹6!)
+assert.strictEqual(byId["sum-discount"].textContent, "−₹1");
+assert.strictEqual(byId["sum-total"].textContent, "₹33");
 
 // WhatsApp direct fallback check (file:// mode)
 byId["cart-name"].value = "Akash";

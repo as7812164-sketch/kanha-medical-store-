@@ -264,6 +264,8 @@ def test_search_246k_and_order_reference_medicine(client: TestClient):
 
 
 def test_welcome18_coupon_discount(client: TestClient):
+    # 1. Mixed cart: 2x Augmentin 625 (MRP 223, store 190 -> 15% OFF) + 1x Surgical Kit (MRP 200, store 140 -> 30% OFF)
+    # Under non-stacking MRP shift: Augmentin shifts 190 -> round(223*0.82)=183 (-14 total), Surgical stays 140 (0 extra).
     r = client.post(
         "/api/orders",
         data={
@@ -271,13 +273,50 @@ def test_welcome18_coupon_discount(client: TestClient):
             "phone": "9415098765",
             "address": "Sports College Road, Gorakhpur",
             "order_type": "cart",
-            "items_json": json.dumps([{"id": "surg-dressing-kit", "qty": 2, "price": 1}]),
+            "items_json": json.dumps([
+                {"id": "med-augmentin-625", "qty": 2, "price": 1},
+                {"id": "surg-dressing-kit", "qty": 1, "price": 1},
+            ]),
             "coupon_code": "WELCOME18",
         },
     )
     assert r.status_code == 200
     ord_data = r.json()["order"]
-    # surg-dressing-kit is Rs 140 x 2 = 280 subtotal; 18% = 50.40 off -> 229.60 payable
-    assert ord_data["subtotal"] == 280.0
-    assert ord_data["total"] == 229.6
-    assert ord_data["order_code"].startswith("KMS-")
+    assert ord_data["subtotal"] == 520.0
+    assert ord_data["coupon_code"] == "WELCOME18"
+    assert ord_data["coupon_discount"] == 14.0
+    assert ord_data["total"] == 506.0
+
+    # 2. Check eligibility API rejects already-used phone number
+    chk = client.get("/api/coupons/check", params={"code": "WELCOME18", "phone": "9415098765"})
+    assert chk.status_code == 200
+    assert chk.json()["valid"] is False
+
+    # 3. Second order with same phone + WELCOME18 must be blocked (HTTP 400)
+    r_dup = client.post(
+        "/api/orders",
+        data={
+            "customer_name": "Priya Verma",
+            "phone": "9415098765",
+            "address": "Sports College Road, Gorakhpur",
+            "order_type": "cart",
+            "items_json": json.dumps([{"id": "med-dolo-650", "qty": 1}]),
+            "coupon_code": "WELCOME18",
+        },
+    )
+    assert r_dup.status_code == 400
+    assert "WELCOME18" in r_dup.json()["detail"]
+
+    # 4. Same phone WITHOUT coupon succeeds cleanly at normal Flat 15% OFF
+    r_ok2 = client.post(
+        "/api/orders",
+        data={
+            "customer_name": "Priya Verma",
+            "phone": "9415098765",
+            "address": "Sports College Road, Gorakhpur",
+            "order_type": "cart",
+            "items_json": json.dumps([{"id": "med-dolo-650", "qty": 1}]),
+        },
+    )
+    assert r_ok2.status_code == 200
+    assert r_ok2.json()["order"]["total"] == 34.0
