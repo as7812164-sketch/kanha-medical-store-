@@ -270,3 +270,94 @@ body {
   .stats-grid { grid-template-columns: repeat(4, 1fr); }
   .walkin-grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* Detailed Admin Order Product Breakdown */
+.order-items-box {
+  background: #f8fcfb;
+  border: 1px solid #d5e6e3;
+  border-radius: 12px;
+  padding: 0.6rem 0.72rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.order-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px dashed #d5e6e3;
+}
+
+.oi-left { min-width: 0; flex: 1; }
+
+.oi-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: #0f172a;
+}
+
+.oi-rx { font-size: 0.64rem; padding: 0.1rem 0.38rem; }
+
+.oi-meta {
+  font-size: 0.76rem;
+  color: #0f766e;
+  font-weight: 700;
+  margin-top: 0.12rem;
+}
+
+.oi-rate {
+  font-size: 0.74rem;
+  color: #475569;
+  margin-top: 0.08rem;
+}
+
+.oi-right {
+  text-align: right;
+  flex-shrink: 0;
+  display: grid;
+  gap: 0.12rem;
+}
+
+.oi-qty {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #475569;
+  background: #e2e8f0;
+  border-radius: 6px;
+  padding: 0.12rem 0.42rem;
+}
+
+.oi-total { font-size: 0.88rem; color: #064e3b; }
+
+.order-bill-box {
+  padding-top: 0.2rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.ob-row {
+  font-size: 0.76rem;
+  color: #475569;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ob-total {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #0f172a;
+  padding-top: 0.22rem;
+  border-top: 1px solid #cbd5e1;
+}
+
+.ob-note {
+  font-size: 0.74rem;
+  color: #b45309;
+  font-weight: 700;
+}

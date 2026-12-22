@@ -125,18 +125,83 @@
 
       const addr = el("div", "", `Address: ${ord.address}`);
       addr.style.fontSize = "0.84rem";
+      addr.style.color = "#1e293b";
 
-      const itemsSummary = ord.items && ord.items.length
-        ? ord.items.map((i) => `${i.name}${i.qty ? " x " + i.qty : ""}`).join(", ") + (ord.total ? ` • Total ₹${ord.total}` : "")
-        : (ord.notes || "Callback / Prescription Order");
-      const itemsEl = el("div", "", itemsSummary);
-      itemsEl.style.fontSize = "0.85rem";
-      itemsEl.style.fontWeight = "600";
+      const itemsWrap = el("div", "order-items-box");
+      let totalMrp = 0;
+      if (ord.items && ord.items.length) {
+        ord.items.forEach((it, idx) => {
+          const qty = Number(it.qty) || 1;
+          const mrp = Number(it.mrp) || 0;
+          const price = Number(it.price) || 0;
+          const lineTotal = Number(it.lineTotal) || (price * qty);
+          if (mrp > 0) totalMrp += mrp * qty;
+          else totalMrp += lineTotal;
+
+          const row = el("div", "order-item-row");
+          const leftInfo = el("div", "oi-left");
+          const titleLine = el("div", "oi-title");
+          titleLine.appendChild(el("strong", "", `${idx + 1}. ${it.name}`));
+          if (it.rx) titleLine.appendChild(el("span", "pill pill-red oi-rx", "Rx"));
+          leftInfo.appendChild(titleLine);
+
+          const metaParts = [];
+          if (it.pack) metaParts.push(it.pack);
+          if (it.brand) metaParts.push(it.brand);
+          if (metaParts.length) {
+            leftInfo.appendChild(el("div", "oi-meta", metaParts.join(" • ")));
+          }
+
+          const rateParts = [];
+          if (mrp > 0) rateParts.push(`MRP ₹${Math.round(mrp)}`);
+          if (price > 0) {
+            const discPct = mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
+            rateParts.push(`Rate ₹${Math.round(price)}${discPct > 0 ? ` (${discPct}% OFF)` : ""}`);
+          }
+          if (rateParts.length) {
+            leftInfo.appendChild(el("div", "oi-rate", rateParts.join(" • ")));
+          }
+
+          const rightCol = el("div", "oi-right");
+          rightCol.append(
+            el("span", "oi-qty", `Qty: ${qty}`),
+            el("strong", "oi-total", `₹${Math.round(lineTotal)}`)
+          );
+          row.append(leftInfo, rightCol);
+          itemsWrap.appendChild(row);
+        });
+
+        const billBox = el("div", "order-bill-box");
+        const mrpSavings = Math.max(0, Math.round(totalMrp - (Number(ord.subtotal) || 0)));
+        if (mrpSavings > 0) {
+          billBox.appendChild(el("div", "ob-row", `Total MRP: ₹${Math.round(totalMrp)} | Margin Savings: −₹${mrpSavings}`));
+        }
+        const totalRow = el("div", "ob-row ob-total");
+        totalRow.append(
+          el("span", "", `Payable Total (${ord.paymentMethod || "COD / UPI"})`),
+          el("strong", "", `₹${Math.round(ord.total || 0)}`)
+        );
+        billBox.appendChild(totalRow);
+        if (ord.notes) {
+          billBox.appendChild(el("div", "ob-note", `Note: ${ord.notes}`));
+        }
+        itemsWrap.appendChild(billBox);
+      } else {
+        itemsWrap.appendChild(el("div", "oi-meta", ord.notes || "Callback / Prescription Order"));
+      }
 
       const actions = el("div", "crm-actions");
       const callLink = el("a", "btn btn-outline", "Call");
       callLink.href = `tel:${ord.phone}`;
       actions.appendChild(callLink);
+
+      const waConfirm = el("a", "btn btn-whatsapp", "WhatsApp");
+      const waDigits = String(ord.phone || "").replace(/\D+/g, "");
+      const waTarget = waDigits.length === 10 ? `91${waDigits}` : waDigits;
+      waConfirm.href = `https://wa.me/${waTarget}?text=${encodeURIComponent(`Namaste ${ord.customerName} ji! Kanha Medical Store se aapka order ${ord.orderCode} (₹${Math.round(ord.total || 0)}) receive ho gaya hai.`)}`;
+      waConfirm.target = "_blank";
+      waConfirm.rel = "noopener";
+      actions.appendChild(waConfirm);
 
       if (ord.rxFilename) {
         const rxBtn = el("button", "btn btn-primary", "View Parcha");
@@ -183,7 +248,7 @@
         actions.appendChild(el("span", "pill pill-amber", `Refill Due: ${ord.refillDueDate}`));
       }
 
-      card.append(top, addr, itemsEl, actions);
+      card.append(top, addr, itemsWrap, actions);
       container.appendChild(card);
     });
   }

@@ -659,6 +659,8 @@ def create_order_record(
                     {
                         "id": med["id"],
                         "name": med["name"],
+                        "brand": med["brand"] if "brand" in med.keys() else "",
+                        "category": med["category"] if "category" in med.keys() else "",
                         "pack": med["pack"],
                         "mrp": mrp_val,
                         "price": price_val,
@@ -982,9 +984,46 @@ def upsert_medicine(
         conn.close()
 
 
+_SEED_BY_ID = {
+    m[0]: {
+        "name": m[1],
+        "composition": m[2],
+        "brand": m[3],
+        "category": m[4],
+        "pack": m[5],
+        "mrp": float(m[6]),
+        "price": float(m[7]),
+        "rx": bool(m[8]),
+    }
+    for m in app_config.SEED_MEDICINES
+}
+
+
+def _enrich_order_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    enriched = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        copy = dict(it)
+        seed = _SEED_BY_ID.get(str(copy.get("id", "")))
+        if seed:
+            copy.setdefault("brand", seed["brand"])
+            copy.setdefault("category", seed["category"])
+            if not copy.get("pack"):
+                copy["pack"] = seed["pack"]
+            if not copy.get("mrp"):
+                copy["mrp"] = seed["mrp"]
+            if not copy.get("price"):
+                copy["price"] = seed["price"]
+            if not copy.get("brand"):
+                copy["brand"] = seed["brand"]
+        enriched.append(copy)
+    return enriched
+
+
 def _row_to_order_dict(r: sqlite3.Row, urgency: str = "") -> dict[str, Any]:
     try:
-        items = json.loads(r["items_json"] or "[]")
+        items = _enrich_order_items(json.loads(r["items_json"] or "[]"))
     except ValueError:
         items = []
     return {
