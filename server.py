@@ -244,6 +244,35 @@ async def serve_admin() -> FileResponse:
     return FileResponse(BASE_DIR / "admin.html")
 
 
+@app.get("/robots.txt", response_class=HTMLResponse)
+async def serve_robots() -> Response:
+    content = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /admin\n"
+        "Disallow: /api/\n"
+        "Sitemap: https://kanha-medical-store.onrender.com/sitemap.xml\n"
+    )
+    return Response(content=content, media_type="text/plain; charset=utf-8")
+
+
+@app.get("/sitemap.xml")
+async def serve_sitemap() -> Response:
+    today = db.today_ist_str()
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        "  <url>\n"
+        "    <loc>https://kanha-medical-store.onrender.com/</loc>\n"
+        f"    <lastmod>{today}</lastmod>\n"
+        "    <changefreq>daily</changefreq>\n"
+        "    <priority>1.0</priority>\n"
+        "  </url>\n"
+        "</urlset>\n"
+    )
+    return Response(content=xml, media_type="application/xml; charset=utf-8")
+
+
 @app.get("/api/health")
 async def health_check() -> dict[str, Any]:
     return {
