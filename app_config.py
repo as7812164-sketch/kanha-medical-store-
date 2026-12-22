@@ -19,7 +19,13 @@ SESSION_SECRET = os.getenv("KANHA_SESSION_SECRET", "") or secrets.token_hex(32)
 ADMIN_COOKIE_NAME = "kanha_admin_session"
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 
-# Optional Telegram Alerts for Owner (Instant Order + Day-28 Morning Digest)
+# Optional Permanent PostgreSQL Database (Neon.tech / Supabase Free Tier)
+_RAW_DB_URL = os.getenv("DATABASE_URL", "").strip()
+if _RAW_DB_URL.startswith("postgres://"):
+    _RAW_DB_URL = "postgresql://" + _RAW_DB_URL[len("postgres://"):]
+DATABASE_URL = _RAW_DB_URL
+
+# Optional Telegram Alerts for Owner (Instant Order + Parcha Photo Backup + Day-28 Morning Digest)
 TELEGRAM_BOT_TOKEN = os.getenv("KANHA_TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("KANHA_TELEGRAM_CHAT_ID", "").strip()
 

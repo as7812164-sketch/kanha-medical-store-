@@ -44,19 +44,165 @@ def compute_refill_due_date(course_days: int, start_dt: datetime | None = None) 
     return due, "scheduled"
 
 
-def get_conn(db_path: Path | None = None) -> sqlite3.Connection:
+def is_pg(db_path: Path | None = None) -> bool:
+    """Use PostgreSQL when DATABASE_URL is configured and no explicit local SQLite override is passed."""
+    if db_path is not None:
+        return False
+    return app_config.DATABASE_URL.startswith(("postgres://", "postgresql://"))
+
+
+class _ConnAdapter:
+    """Thin adapter exposing a uniform execute/executemany/insert_id interface for SQLite and PostgreSQL."""
+
+    def __init__(self, raw_conn: Any, pg: bool) -> None:
+        self._conn = raw_conn
+        self.pg = pg
+
+    def _sql(self, query: str) -> str:
+        return query.replace("?", "%s") if self.pg else query
+
+    def execute(self, query: str, params: Any = None) -> Any:
+        q = self._sql(query)
+        if self.pg:
+            cur = self._conn.cursor()
+            cur.execute(q, params or ())
+            return cur
+        return self._conn.execute(q, params or ())
+
+    def executemany(self, query: str, seq_params: list[Any]) -> Any:
+        q = self._sql(query)
+        if self.pg:
+            cur = self._conn.cursor()
+            cur.executemany(q, seq_params)
+            return cur
+        return self._conn.executemany(q, seq_params)
+
+    def executescript(self, script: str) -> None:
+        if self.pg:
+            cur = self._conn.cursor()
+            for stmt in script.split(";"):
+                if stmt.strip():
+                    cur.execute(stmt)
+        else:
+            self._conn.executescript(script)
+
+    def insert_returning_id(self, query: str, params: tuple[Any, ...]) -> int:
+        if self.pg:
+            cur = self._conn.cursor()
+            cur.execute(self._sql(query) + " RETURNING id", params)
+            row = cur.fetchone()
+            return int(row["id"])
+        cur = self._conn.execute(query, params)
+        return int(cur.lastrowid)
+
+    def commit(self) -> None:
+        self._conn.commit()
+
+    def close(self) -> None:
+        self._conn.close()
+
+
+SEED_ORDER = {m[0]: idx for idx, m in enumerate(app_config.SEED_MEDICINES)}
+
+
+def get_conn(db_path: Path | None = None) -> _ConnAdapter:
+    if is_pg(db_path):
+        import psycopg
+        from psycopg.rows import dict_row
+
+        raw = psycopg.connect(app_config.DATABASE_URL, row_factory=dict_row)
+        return _ConnAdapter(raw, pg=True)
+
     target = db_path or app_config.DB_PATH
     target.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(target), check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA foreign_keys=ON;")
-    return conn
+    raw = sqlite3.connect(str(target), check_same_thread=False)
+    raw.row_factory = sqlite3.Row
+    raw.execute("PRAGMA journal_mode=WAL;")
+    raw.execute("PRAGMA foreign_keys=ON;")
+    return _ConnAdapter(raw, pg=False)
 
 
 def init_db(db_path: Path | None = None) -> None:
     conn = get_conn(db_path)
     try:
+        if conn.pg:
+            conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS medicines (
+                    id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    composition TEXT NOT NULL DEFAULT '',
+                    brand TEXT NOT NULL DEFAULT '',
+                    category TEXT NOT NULL,
+                    pack TEXT NOT NULL DEFAULT '',
+                    mrp DOUBLE PRECISION NOT NULL,
+                    price DOUBLE PRECISION NOT NULL,
+                    rx INTEGER NOT NULL DEFAULT 0,
+                    in_stock INTEGER NOT NULL DEFAULT 1,
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS customers (
+                    id SERIAL PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    phone TEXT NOT NULL UNIQUE,
+                    address TEXT NOT NULL DEFAULT '',
+                    source TEXT NOT NULL DEFAULT 'direct',
+                    notes TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS orders (
+                    id SERIAL PRIMARY KEY,
+                    order_code TEXT NOT NULL UNIQUE,
+                    customer_id INTEGER NOT NULL REFERENCES customers(id),
+                    customer_name TEXT NOT NULL,
+                    phone TEXT NOT NULL,
+                    address TEXT NOT NULL DEFAULT '',
+                    order_type TEXT NOT NULL,
+                    items_json TEXT NOT NULL DEFAULT '[]',
+                    subtotal DOUBLE PRECISION NOT NULL DEFAULT 0,
+                    delivery_fee DOUBLE PRECISION NOT NULL DEFAULT 0,
+                    total DOUBLE PRECISION NOT NULL DEFAULT 0,
+                    payment_method TEXT NOT NULL DEFAULT 'UPI / Cash on Delivery',
+                    rx_filename TEXT NOT NULL DEFAULT '',
+                    notes TEXT NOT NULL DEFAULT '',
+                    ad_source TEXT NOT NULL DEFAULT 'direct',
+                    utm_campaign TEXT NOT NULL DEFAULT '',
+                    course_days INTEGER NOT NULL DEFAULT 0,
+                    refill_due_date TEXT,
+                    refill_status TEXT NOT NULL DEFAULT 'none',
+                    order_status TEXT NOT NULL DEFAULT 'new',
+                    last_reminded_date TEXT NOT NULL DEFAULT '',
+                    coupon_code TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS ad_visits (
+                    id SERIAL PRIMARY KEY,
+                    ad_source TEXT NOT NULL,
+                    utm_campaign TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_orders_refill ON orders(refill_status, refill_due_date);
+                CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);
+                ALTER TABLE orders ADD COLUMN IF NOT EXISTS coupon_code TEXT NOT NULL DEFAULT '';
+                """
+            )
+            now = iso_now()
+            conn.executemany(
+                """
+                INSERT INTO medicines (id, name, composition, brand, category, pack, mrp, price, rx, in_stock, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                ON CONFLICT (id) DO NOTHING
+                """,
+                [(*m, now) for m in app_config.SEED_MEDICINES],
+            )
+            conn.commit()
+            return
+
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS medicines (
@@ -148,8 +294,8 @@ def list_medicines(only_in_stock: bool = False, db_path: Path | None = None) -> 
         sql = "SELECT * FROM medicines"
         if only_in_stock:
             sql += " WHERE in_stock = 1"
-        sql += " ORDER BY rowid ASC"
         rows = conn.execute(sql).fetchall()
+        rows = sorted(rows, key=lambda r: (SEED_ORDER.get(r["id"], 9999), r["created_at"]))
         return [
             {
                 "id": r["id"],
@@ -219,7 +365,7 @@ def get_medicine_detail(med_id: str, db_path: Path | None = None) -> dict[str, A
 
 
 def upsert_customer(
-    conn: sqlite3.Connection,
+    conn: _ConnAdapter,
     name: str,
     phone: str,
     address: str,
@@ -236,14 +382,13 @@ def upsert_customer(
         )
         return int(existing["id"])
 
-    cur = conn.execute(
+    return conn.insert_returning_id(
         """
         INSERT INTO customers (name, phone, address, source, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?)
         """,
         (name.strip(), norm_phone, address.strip(), source or "direct", now, now),
     )
-    return int(cur.lastrowid)
 
 
 def is_eligible_for_welcome18(conn: sqlite3.Connection, norm_phone: str) -> tuple[bool, str]:
@@ -386,7 +531,7 @@ def create_order_record(
         order_code = f"KMS-{secrets.token_hex(3).upper()}"
         now = iso_now()
 
-        cur = conn.execute(
+        new_order_id = conn.insert_returning_id(
             """
             INSERT INTO orders (
                 order_code, customer_id, customer_name, phone, address, order_type,
@@ -421,7 +566,7 @@ def create_order_record(
         )
         conn.commit()
         return {
-            "id": int(cur.lastrowid),
+            "id": new_order_id,
             "order_code": order_code,
             "customer_name": customer_name.strip(),
             "phone": norm_phone,
@@ -510,12 +655,12 @@ def get_dashboard_data(db_path: Path | None = None) -> dict[str, Any]:
     try:
         today = today_ist_str()
         today_orders = conn.execute(
-            "SELECT COUNT(*) FROM orders WHERE substr(created_at, 1, 10) = ?", (today,)
-        ).fetchone()[0]
+            "SELECT COUNT(*) AS cnt FROM orders WHERE substr(created_at, 1, 10) = ?", (today,)
+        ).fetchone()["cnt"]
         new_orders = conn.execute(
-            "SELECT COUNT(*) FROM orders WHERE order_status = 'new'"
-        ).fetchone()[0]
-        total_customers = conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0]
+            "SELECT COUNT(*) AS cnt FROM orders WHERE order_status = 'new'"
+        ).fetchone()["cnt"]
+        total_customers = conn.execute("SELECT COUNT(*) AS cnt FROM customers").fetchone()["cnt"]
 
         orders_rows = conn.execute(
             "SELECT * FROM orders ORDER BY id DESC LIMIT 100"

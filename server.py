@@ -216,7 +216,13 @@ async def serve_admin() -> FileResponse:
 
 @app.get("/api/health")
 async def health_check() -> dict[str, Any]:
-    return {"ok": True, "db": "connected", "todayIst": db.today_ist_str()}
+    return {
+        "ok": True,
+        "db": "connected",
+        "dbEngine": "postgres" if db.is_pg() else "sqlite",
+        "telegramConfigured": bool(app_config.TELEGRAM_BOT_TOKEN and app_config.TELEGRAM_CHAT_ID),
+        "todayIst": db.today_ist_str(),
+    }
 
 
 @app.get("/api/store-info")
@@ -371,14 +377,19 @@ async def create_order(
         raise HTTPException(status_code=400, detail="No valid medicines found in cart")
 
     whatsapp_url = _build_whatsapp_link(order)
-    await notify.send_telegram_alert(
+    alert_text = (
         f"New {order_type.upper()} Order ({order['order_code']})\n"
         f"Name: {order['customer_name']}\n"
         f"Phone: {order['phone']}\n"
         f"Total: Rs {int(order['total'])}\n"
         f"Source: {order['ad_source']}"
+        + (f"\nCoupon: {order['coupon_code']} (-Rs {int(order['coupon_discount'])})" if order.get("coupon_code") else "")
         + (f"\nRefill Due: {order['refill_due_date']}" if order["refill_due_date"] else "")
     )
+    if rx_filename:
+        await notify.send_telegram_photo(app_config.UPLOAD_DIR / rx_filename, caption=alert_text)
+    else:
+        await notify.send_telegram_alert(alert_text)
     return {"ok": True, "order": order, "whatsappUrl": whatsapp_url}
 
 
