@@ -109,9 +109,9 @@ def build_reference_db(force: bool = False) -> Path | None:
 
 def _format_ref_row(r: sqlite3.Row) -> dict[str, Any]:
     mrp = float(r["mrp"] or 0)
-    # Indicative 12% store savings estimate on items >= Rs 25 (never exceeding MRP)
+    # Indicative 15% store savings estimate on items >= Rs 25 (never exceeding MRP)
     if mrp >= 25:
-        est_price = min(mrp, float(round(mrp * 0.88)))
+        est_price = min(mrp, float(round(mrp * 0.85)))
     else:
         est_price = mrp
     comp_parts = [p for p in (r["comp1"], r["comp2"]) if p]
