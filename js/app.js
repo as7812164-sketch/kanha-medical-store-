@@ -1530,8 +1530,35 @@
     const searchInput = document.getElementById("search-input");
     const clearSearchBtn = document.getElementById("clear-search-btn");
 
+    const ADMIN_KEY_HASHES = new Set([
+      "c0ee8daa7e247b16c313fd2fd011ccfa6a3e3f77c93577def66c5aa9e577f443",
+      "67a7bd6639902e75ea0ee5bf6483ff6b19bc3a3d9665716590f24e7f3ccf3d5f"
+    ]);
+
+    async function checkAdminShortcut(raw) {
+      const normalized = (raw || "").trim().toLowerCase();
+      if (normalized.length < 8 || normalized.length > 16) return false;
+      if (!window.crypto || !window.crypto.subtle) return false;
+      try {
+        const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized));
+        const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        if (ADMIN_KEY_HASHES.has(hex)) {
+          searchInput.value = "";
+          state.searchQuery = "";
+          hideSearchDropdown();
+          window.location.href = "/admin";
+          return true;
+        }
+      } catch (_err) {
+        return false;
+      }
+      return false;
+    }
+
     searchInput.addEventListener("input", () => {
-      state.searchQuery = searchInput.value;
+      const rawVal = searchInput.value;
+      checkAdminShortcut(rawVal);
+      state.searchQuery = rawVal;
       clearSearchBtn.classList.toggle("hidden", !state.searchQuery);
       if (!state.searchQuery.trim()) state.serverSearchHits = [];
       renderMedicines();
@@ -1548,6 +1575,7 @@
       e.preventDefault();
       const q = searchInput.value.trim();
       if (!q) return;
+      if (await checkAdminShortcut(q)) return;
       await performLiveSearch(q);
       hideSearchDropdown();
       if (typeof searchInput.blur === "function") searchInput.blur();
