@@ -29,9 +29,50 @@ SAFE_UPLOAD_RE = re.compile(r"^rx_[a-f0-9]{24}\.(jpg|jpeg|png|webp|pdf)$")
 ALLOWED_ORDER_STATUSES = {"new", "confirmed", "out_for_delivery", "delivered", "cancelled"}
 ALLOWED_REFILL_STATUSES = {"none", "scheduled", "reminded", "completed", "skipped"}
 
-# Simple in-memory login throttle per client IP
+# Simple in-memory sliding-window rate limiters (bounded to prevent memory abuse)
 _FAILED_LOGINS: dict[str, list[float]] = {}
+_CUSTOMER_FAILED_LOGINS: dict[str, list[float]] = {}
+_ORDER_RATE: dict[str, list[float]] = {}
+_CALLBACK_RATE: dict[str, list[float]] = {}
 _REMINDER_TASK: asyncio.Task | None = None
+_MAX_RATE_KEYS = 2000
+
+
+def _get_client_ip(request: Request) -> str:
+    xff = request.headers.get("x-forwarded-for", "").strip()
+    if xff:
+        first_ip = xff.split(",")[0].strip()
+        if first_ip:
+            return first_ip[:64]
+    return request.client.host if request.client else "unknown"
+
+
+def _is_https_request(request: Request | None) -> bool:
+    if request is None:
+        return False
+    proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    return request.url.scheme == "https" or proto == "https"
+
+
+def _prune_rate_bucket(bucket: dict[str, list[float]], key: str, window_sec: int, now: float) -> list[float]:
+    if len(bucket) > _MAX_RATE_KEYS:
+        cutoff = now - max(window_sec, 600)
+        stale = [k for k, vals in bucket.items() if not vals or vals[-1] < cutoff]
+        for k in stale:
+            bucket.pop(k, None)
+    recent = [t for t in bucket.get(key, []) if now - t < window_sec]
+    if recent:
+        bucket[key] = recent
+    else:
+        bucket.pop(key, None)
+    return recent
+
+
+def _record_rate_hit(bucket: dict[str, list[float]], key: str, window_sec: int, now: float) -> list[float]:
+    recent = _prune_rate_bucket(bucket, key, window_sec, now)
+    recent.append(now)
+    bucket[key] = recent
+    return recent
 
 
 def _sign_session(exp_ts: int) -> str:
@@ -77,13 +118,14 @@ def _verify_customer_session(cookie_val: str | None) -> str | None:
     return db.normalize_phone(phone) if hmac.compare_digest(sig, expected) else None
 
 
-def _set_customer_cookie(response: Response, phone: str) -> None:
+def _set_customer_cookie(response: Response, phone: str, request: Request | None = None) -> None:
     exp_ts = int(time.time()) + 30 * 86400
     response.set_cookie(
         key=app_config.CUSTOMER_COOKIE_NAME,
         value=_sign_customer_session(phone, exp_ts),
         httponly=True,
         samesite="lax",
+        secure=_is_https_request(request),
         max_age=30 * 86400,
     )
 
@@ -182,7 +224,31 @@ async def lifespan(_app: FastAPI):
             _REMINDER_TASK.cancel()
 
 
-app = FastAPI(title="Kanha Medical Store API", lifespan=lifespan)
+_ENABLE_DOCS = os.getenv("KANHA_ENABLE_DOCS", "").strip() == "1"
+app = FastAPI(
+    title="Kanha Medical Store API",
+    lifespan=lifespan,
+    docs_url="/docs" if _ENABLE_DOCS else None,
+    redoc_url="/redoc" if _ENABLE_DOCS else None,
+    openapi_url="/openapi.json" if _ENABLE_DOCS else None,
+)
+
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
+    if _is_https_request(request):
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    path = request.url.path
+    if path.startswith("/admin") or path.startswith("/api/admin") or path.startswith("/api/customer"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
 
 
 # ---------- Pydantic Models ----------
@@ -362,7 +428,24 @@ class ResetPinPayload(BaseModel):
 
 
 @app.post("/api/customer/auth")
-async def customer_auth(payload: CustomerAuthPayload, response: Response) -> dict[str, Any]:
+async def customer_auth(payload: CustomerAuthPayload, request: Request, response: Response) -> dict[str, Any]:
+    ip = _get_client_ip(request)
+    norm_phone = db.normalize_phone(payload.phone)
+    now = time.time()
+    phone_key = f"{ip}:{norm_phone}"
+    ip_key = f"{ip}:*"
+
+    if len(_prune_rate_bucket(_CUSTOMER_FAILED_LOGINS, phone_key, 300, now)) >= 8:
+        raise HTTPException(
+            status_code=429,
+            detail="Bahut zyada galat PIN attempts. Kripya 5 minute baad try karein ya 8687764310 par call karein.",
+        )
+    if len(_prune_rate_bucket(_CUSTOMER_FAILED_LOGINS, ip_key, 300, now)) >= 20:
+        raise HTTPException(
+            status_code=429,
+            detail="Bahut zyada requests aa rahi hain. Kripya 5 minute baad try karein.",
+        )
+
     try:
         portal = db.register_or_login_customer(
             phone=payload.phone,
@@ -375,9 +458,12 @@ async def customer_auth(payload: CustomerAuthPayload, response: Response) -> dic
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except PermissionError as exc:
+        _record_rate_hit(_CUSTOMER_FAILED_LOGINS, phone_key, 300, now)
+        _record_rate_hit(_CUSTOMER_FAILED_LOGINS, ip_key, 300, now)
         raise HTTPException(status_code=401, detail=str(exc))
 
-    _set_customer_cookie(response, portal["customer"]["phone"])
+    _CUSTOMER_FAILED_LOGINS.pop(phone_key, None)
+    _set_customer_cookie(response, portal["customer"]["phone"], request)
     return {"ok": True, **portal}
 
 
@@ -404,8 +490,13 @@ async def customer_update_profile(payload: CustomerProfilePayload, request: Requ
 
 
 @app.post("/api/customer/logout")
-async def customer_logout(response: Response) -> dict[str, bool]:
-    response.delete_cookie(app_config.CUSTOMER_COOKIE_NAME)
+async def customer_logout(request: Request, response: Response) -> dict[str, bool]:
+    response.delete_cookie(
+        app_config.CUSTOMER_COOKIE_NAME,
+        httponly=True,
+        samesite="lax",
+        secure=_is_https_request(request),
+    )
     return {"ok": True}
 
 
@@ -427,10 +518,19 @@ async def track_visit(payload: VisitPayload) -> dict[str, bool]:
 
 
 @app.post("/api/leads/callback")
-async def create_callback_lead(payload: CallbackPayload) -> dict[str, Any]:
+async def create_callback_lead(payload: CallbackPayload, request: Request) -> dict[str, Any]:
     norm = db.normalize_phone(payload.phone)
     if len(norm) < 10:
         raise HTTPException(status_code=400, detail="Valid 10-digit mobile number required")
+
+    ip = _get_client_ip(request)
+    now = time.time()
+    if len(_prune_rate_bucket(_CALLBACK_RATE, ip, 600, now)) >= 6:
+        raise HTTPException(
+            status_code=429,
+            detail="Aapki callback request mil chuki hai. Urgent help ke liye 8687764310 par call karein.",
+        )
+    _record_rate_hit(_CALLBACK_RATE, ip, 600, now)
 
     order = db.create_order_record(
         customer_name=payload.customer_name,
@@ -455,6 +555,7 @@ async def create_callback_lead(payload: CallbackPayload) -> dict[str, Any]:
 
 @app.post("/api/orders")
 async def create_order(
+    request: Request,
     customer_name: str = Form(..., min_length=2, max_length=100),
     phone: str = Form(..., min_length=8, max_length=20),
     address: str = Form(..., min_length=3, max_length=250),
@@ -473,6 +574,15 @@ async def create_order(
 ) -> dict[str, Any]:
     if len(db.normalize_phone(phone)) < 10:
         raise HTTPException(status_code=400, detail="Valid 10-digit mobile number required")
+
+    ip = _get_client_ip(request)
+    now = time.time()
+    if len(_prune_rate_bucket(_ORDER_RATE, ip, 600, now)) >= 12:
+        raise HTTPException(
+            status_code=429,
+            detail="Bahut zyada orders aa gaye hain. Urgent order ke liye 8687764310 par WhatsApp ya call karein.",
+        )
+    _record_rate_hit(_ORDER_RATE, ip, 600, now)
 
     if order_type not in {"cart", "prescription"}:
         raise HTTPException(status_code=400, detail="Invalid order type")
@@ -522,7 +632,7 @@ async def create_order(
                 landmark=landmark,
                 source=ad_source,
             )
-            _set_customer_cookie(response, order["phone"])
+            _set_customer_cookie(response, order["phone"], request)
         except Exception:
             pass
     if order_type == "cart" and not order["items"]:
@@ -597,15 +707,14 @@ async def admin_session(request: Request) -> dict[str, bool]:
 
 @app.post("/api/admin/login")
 async def admin_login(payload: LoginPayload, request: Request, response: Response) -> dict[str, bool]:
-    ip = request.client.host if request.client else "unknown"
+    ip = _get_client_ip(request)
     now = time.time()
-    attempts = [t for t in _FAILED_LOGINS.get(ip, []) if now - t < 60]
-    if len(attempts) >= 5:
+    attempts = _prune_rate_bucket(_FAILED_LOGINS, ip, 60, now)
+    if len(attempts) >= 6:
         raise HTTPException(status_code=429, detail="Too many attempts. Wait 60 seconds.")
 
     if not hmac.compare_digest(payload.pin.strip(), app_config.ADMIN_PIN):
-        attempts.append(now)
-        _FAILED_LOGINS[ip] = attempts
+        _record_rate_hit(_FAILED_LOGINS, ip, 60, now)
         raise HTTPException(status_code=401, detail="Galat Admin PIN")
 
     _FAILED_LOGINS.pop(ip, None)
@@ -615,15 +724,20 @@ async def admin_login(payload: LoginPayload, request: Request, response: Respons
         value=_sign_session(exp),
         httponly=True,
         samesite="lax",
-        secure=request.url.scheme == "https",
+        secure=_is_https_request(request),
         max_age=12 * 3600,
     )
     return {"ok": True}
 
 
 @app.post("/api/admin/logout")
-async def admin_logout(response: Response) -> dict[str, bool]:
-    response.delete_cookie(app_config.ADMIN_COOKIE_NAME)
+async def admin_logout(request: Request, response: Response) -> dict[str, bool]:
+    response.delete_cookie(
+        app_config.ADMIN_COOKIE_NAME,
+        httponly=True,
+        samesite="lax",
+        secure=_is_https_request(request),
+    )
     return {"ok": True}
 
 

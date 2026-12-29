@@ -26,6 +26,9 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(app_config, "ADMIN_PIN", "4310")
     monkeypatch.setattr(app_config, "SESSION_SECRET", "test-secret-key-for-pytest")
     server._FAILED_LOGINS.clear()
+    server._CUSTOMER_FAILED_LOGINS.clear()
+    server._ORDER_RATE.clear()
+    server._CALLBACK_RATE.clear()
 
     with TestClient(server.app) as c:
         yield c
@@ -383,3 +386,56 @@ def test_customer_phone_pin_account_and_cross_device_history(client: TestClient)
     )
     assert r_upd.status_code == 200
     assert r_upd.json()["customer"]["landmark"] == "Near Gate 2"
+
+
+def test_security_hardening_headers_docs_and_rate_limits(client: TestClient):
+    # 1. Public API documentation endpoints must be disabled (404)
+    assert client.get("/docs").status_code == 404
+    assert client.get("/redoc").status_code == 404
+    assert client.get("/openapi.json").status_code == 404
+
+    # 2. Security headers on storefront and admin
+    r_home = client.get("/", headers={"X-Forwarded-Proto": "https"})
+    assert r_home.status_code == 200
+    assert r_home.headers.get("x-content-type-options") == "nosniff"
+    assert r_home.headers.get("x-frame-options") == "DENY"
+    assert r_home.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+    assert "camera=(self)" in r_home.headers.get("permissions-policy", "")
+    assert "max-age=31536000" in r_home.headers.get("strict-transport-security", "")
+
+    r_adm = client.get("/admin")
+    assert r_adm.status_code == 200
+    assert "no-store" in r_adm.headers.get("cache-control", "")
+    assert "noindex" in r_adm.headers.get("x-robots-tag", "")
+
+    # 3. Customer auth sets Secure cookie on HTTPS proxy & rate-limits brute force
+    r_new = client.post(
+        "/api/customer/auth",
+        json={"phone": "9800011122", "pin": "5678", "name": "Sec Test", "address": "Gkp"},
+        headers={"X-Forwarded-Proto": "https"},
+    )
+    assert r_new.status_code == 200
+    assert "secure" in r_new.headers.get("set-cookie", "").lower()
+
+    for _ in range(8):
+        bad = client.post(
+            "/api/customer/auth",
+            json={"phone": "9800011122", "pin": "0000"},
+            headers={"X-Forwarded-For": "203.0.113.55"},
+        )
+        assert bad.status_code == 401
+
+    blocked = client.post(
+        "/api/customer/auth",
+        json={"phone": "9800011122", "pin": "0000"},
+        headers={"X-Forwarded-For": "203.0.113.55"},
+    )
+    assert blocked.status_code == 429
+
+    # Different real customer on another IP is completely unaffected
+    r_other = client.post(
+        "/api/customer/auth",
+        json={"phone": "9800011122", "pin": "5678"},
+        headers={"X-Forwarded-For": "198.51.100.12"},
+    )
+    assert r_other.status_code == 200

@@ -1,10 +1,13 @@
 """Central configuration for Kanha Medical Store FastAPI + SQLite app."""
 from __future__ import annotations
 
+import logging
 import os
 import secrets
 from datetime import timedelta, timezone
 from pathlib import Path
+
+logger = logging.getLogger("kanha.config")
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = Path(os.getenv("KANHA_DATA_DIR", BASE_DIR / "data"))
@@ -14,8 +17,15 @@ UPLOAD_DIR = Path(os.getenv("KANHA_UPLOAD_DIR", DATA_DIR / "uploads"))
 IST = timezone(timedelta(hours=5, minutes=30))
 
 # Security & Admin Auth
-ADMIN_PIN = os.getenv("KANHA_ADMIN_PIN", "4310")
-SESSION_SECRET = os.getenv("KANHA_SESSION_SECRET", "") or secrets.token_hex(32)
+_ENV_ADMIN_PIN = os.getenv("KANHA_ADMIN_PIN", "").strip()
+ADMIN_PIN = _ENV_ADMIN_PIN or "4310"
+if not _ENV_ADMIN_PIN:
+    logger.warning("KANHA_ADMIN_PIN env var not set; using local fallback PIN. Set a strong 6-8 digit PIN in production.")
+
+_ENV_SESSION_SECRET = os.getenv("KANHA_SESSION_SECRET", "").strip()
+SESSION_SECRET = _ENV_SESSION_SECRET or secrets.token_hex(32)
+if not _ENV_SESSION_SECRET:
+    logger.warning("KANHA_SESSION_SECRET env var not set; sessions will reset on server restart.")
 ADMIN_COOKIE_NAME = "kanha_admin_session"
 CUSTOMER_COOKIE_NAME = "kanha_customer_session"
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
